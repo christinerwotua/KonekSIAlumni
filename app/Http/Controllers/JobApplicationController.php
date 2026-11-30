@@ -48,7 +48,7 @@ class JobApplicationController extends Controller
         return redirect()->route('jobs.show', $job)->with('status', 'Lamaran terkirim. Pantau statusnya di halaman ini.');
     }
 
-    /** Alumni pemilik lowongan menerima / menolak lamaran. */
+    /** Alumni pemilik lowongan menerima atau menolak lamaran. */
     public function update(Request $request, JobApplication $application): RedirectResponse
     {
         $application->load('jobReferral');
