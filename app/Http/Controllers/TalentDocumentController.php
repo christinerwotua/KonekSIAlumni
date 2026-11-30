@@ -24,6 +24,7 @@ class TalentDocumentController extends Controller
             ]);
         }
 
+        // Hanya izinkan dokumen berformat PDF, DOC, atau DOCX dengan ukuran maksimal 10 MB.
         $data = $request->validate([
             'type' => ['required', Rule::in(array_keys(TalentDocument::TYPES))],
             'file' => ['required', 'file', 'mimes:pdf,doc,docx', 'max:10240'],

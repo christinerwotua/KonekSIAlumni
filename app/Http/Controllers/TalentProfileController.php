@@ -39,6 +39,7 @@ class TalentProfileController extends Controller
             'skills' => $data['skills'] ?? null,
             'bio' => $data['bio'] ?? null,
             'experience' => $data['experience'] ?? null,
+            // Checkbox yang tidak dicentang tidak dikirim browser, sehingga boolean() memastikan nilainya tersimpan false (0).
             'is_visible' => $request->boolean('is_visible'),
         ]);
 
