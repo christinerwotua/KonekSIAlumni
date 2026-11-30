@@ -15,6 +15,7 @@ class TalentPoolController extends Controller
 
         $talents = TalentProfile::query()
             ->with(['user.mahasiswaProfile'])
+            // Hanya tampilkan profil yang visibilitasnya aktif, dan kecualikan profil mahasiswa sendiri dari daftar.
             ->where('is_visible', true)
             ->when($user->isMahasiswa(), fn ($q) => $q->where('user_id', '!=', $user->id))
             ->when($search !== '', function ($query) use ($search) {
