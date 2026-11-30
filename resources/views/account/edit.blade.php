@@ -19,8 +19,13 @@
                 <div class="md:col-span-2"><x-input name="email" type="email" label="Email" :value="$user->email" required /></div>
 
                 @if ($user->isAlumni())
-                    <x-select name="graduation_year" label="Tahun Lulus" placeholder="Pilih tahun" :selected="$user->alumniProfile?->graduation_year"
-                        :options="collect(range(date('Y'), 1980))->mapWithKeys(fn ($y) => [$y => $y])->all()" />
+                    <x-select
+                        name="graduation_year"
+                        label="Tahun Lulus"
+                        placeholder="Pilih tahun"
+                        :selected="$user->alumniProfile?->graduation_year"
+                        :options="$graduationYears"
+                    />
                     <x-input name="company" label="Perusahaan" :value="$user->alumniProfile?->company" placeholder="Tempat bekerja saat ini" />
                     <div class="md:col-span-2"><x-input name="job_title" label="Jabatan" :value="$user->alumniProfile?->job_title" placeholder="Contoh: Data Analyst" /></div>
                     <div class="md:col-span-2"><x-textarea name="bio" label="Tentang saya" rows="4" :value="$user->alumniProfile?->bio" placeholder="Ceritakan pengalaman dan minat Anda" /></div>
