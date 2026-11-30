@@ -79,7 +79,7 @@ class JobReferralController extends Controller
         ]);
     }
 
-    /** Alumni pemilik membuka / menutup lowongan. */
+    /** Alumni pemilik membuka atau menutup lowongan. */
     public function toggleStatus(Request $request, JobReferral $job): RedirectResponse
     {
         abort_unless($job->alumni_id == $request->user()->id, 403);
