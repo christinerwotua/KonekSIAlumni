@@ -61,24 +61,59 @@ class MentoringRequestController extends Controller
         ]);
     }
 
-    /** Alumni (mentor) menerima atau menolak pengajuan. */
+    /**
+     * Memproses tanggapan alumni terhadap pengajuan mentoring.
+     * Setiap pengajuan hanya dapat ditanggapi satu kali.
+     */
     public function respond(Request $request, MentoringRequest $mentoringRequest): RedirectResponse
     {
         $mentoringRequest->load('mentor');
-        abort_unless($mentoringRequest->mentor->alumni_id == $request->user()->id, 403);
 
+        // Memastikan hanya alumni pemilik profil mentor yang dapat merespons.
+        abort_unless(
+            (int) $mentoringRequest->mentor->alumni_id === (int) $request->user()->id,
+            403
+        );
+
+        // Memastikan pengajuan masih menunggu tanggapan.
+        if ($mentoringRequest->status !== 'pending') {
+            return back()->withErrors([
+                'status' => 'Pengajuan ini sudah pernah ditanggapi.',
+            ]);
+        }
+
+        // Memvalidasi keputusan dan pesan tanggapan alumni.
         $data = $request->validate([
             'status' => ['required', Rule::in(['accepted', 'rejected'])],
             'response_message' => ['nullable', 'string', 'max:3000'],
-        ], [], ['response_message' => 'tanggapan']);
+        ], [], [
+            'response_message' => 'tanggapan',
+        ]);
 
-        $mentoringRequest->update($data + ['responded_at' => now()]);
+        // Memastikan hanya pengajuan pending yang dapat diperbarui.
+        $updated = MentoringRequest::query()
+            ->whereKey($mentoringRequest->getKey())
+            ->where('status', 'pending')
+            ->update($data + [
+                'responded_at' => now(),
+            ]);
 
-        UserNotification::send($mentoringRequest->mahasiswa, 'mentoring',
+        if ($updated !== 1) {
+            return back()->withErrors([
+                'status' => 'Pengajuan ini sudah pernah ditanggapi.',
+            ]);
+        }
+
+        // Mengirim notifikasi kepada mahasiswa.
+        UserNotification::send(
+            $mentoringRequest->mahasiswa,
+            'mentoring',
             'Pengajuan mentoring ' . ($data['status'] === 'accepted' ? 'diterima' : 'ditolak'),
-            "{$request->user()->name} " . ($data['status'] === 'accepted' ? 'menerima' : 'menolak') .
-            " pengajuan mentoring \"{$mentoringRequest->topic}\".",
-            route('mentoring.show', $mentoringRequest));
+            "{$request->user()->name} " .
+                ($data['status'] === 'accepted' ? 'menerima' : 'menolak') .
+                " pengajuan mentoring \"{$mentoringRequest->topic}\".",
+            route('mentoring.show', $mentoringRequest)
+        );
 
         return back()->with('status', 'Tanggapan terkirim ke mahasiswa.');
     }
