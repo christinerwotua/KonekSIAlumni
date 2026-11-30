@@ -5,7 +5,7 @@
             <form method="GET" action="{{ route('alumni.index') }}" class="space-y-5">
                 <p class="flex items-center gap-2 text-sm font-semibold tracking-wide"><x-icon name="search" class="size-4" /> FILTERS</p>
                 <input type="hidden" name="q" value="{{ request('q') }}">
-                <x-select name="batch" label="Angkatan (tahun lulus)" placeholder="Semua angkatan"
+                <x-select name="batch" label="Tahun kelulusan" placeholder="Semua angkatan"
                     :options="$batches->mapWithKeys(fn ($y) => [$y => 'Class of ' . $y])->all()" :selected="request('batch')" />
                 <x-button type="submit" class="w-full py-2.5! text-sm">Terapkan</x-button>
                 <a href="{{ route('alumni.index') }}" class="block rounded-lg bg-[#8EE3FF] py-2.5 text-center text-sm font-semibold text-[#00667C] hover:opacity-90">Reset Filters</a>
