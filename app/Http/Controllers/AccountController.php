@@ -11,10 +11,27 @@ use Illuminate\View\View;
 
 class AccountController extends Controller
 {
+    private const MIN_GRADUATION_YEAR = 1960;
+
     public function edit(Request $request): View
     {
+        $user = $request->user()->load([
+            'alumniProfile',
+            'mahasiswaProfile',
+            'mentorProfile',
+            'talentProfile',
+        ]);
+
+        $graduationYears = [];
+
+        if ($user->isAlumni()) {
+            $years = range($this->maxGraduationYear(), self::MIN_GRADUATION_YEAR);
+            $graduationYears = array_combine($years, $years);
+        }
+
         return view('account.edit', [
-            'user' => $request->user()->load(['alumniProfile', 'mahasiswaProfile', 'mentorProfile', 'talentProfile']),
+            'user' => $user,
+            'graduationYears' => $graduationYears,
         ]);
     }
 
@@ -30,7 +47,11 @@ class AccountController extends Controller
 
         if ($user->isAlumni()) {
             $rules += [
-                'graduation_year' => ['nullable', 'integer', 'between:1960,' . (date('Y') + 1)],
+                'graduation_year' => [
+                    'nullable',
+                    'integer',
+                    'between:' . self::MIN_GRADUATION_YEAR . ',' . $this->maxGraduationYear(),
+                ],
                 'company' => ['nullable', 'string', 'max:255'],
                 'job_title' => ['nullable', 'string', 'max:255'],
                 'bio' => ['nullable', 'string', 'max:3000'],
@@ -51,6 +72,7 @@ class AccountController extends Controller
             if ($user->profile_photo) {
                 Storage::disk('local')->delete($user->profile_photo);
             }
+
             $user->profile_photo = $request->file('photo')->store('profile-photos', 'local');
         }
 
@@ -83,5 +105,10 @@ class AccountController extends Controller
         $request->user()->update(['password' => $data['password']]);
 
         return back()->with('status', 'Password berhasil diganti.');
+    }
+
+    private function maxGraduationYear(): int
+    {
+        return (int) date('Y') + 1;
     }
 }
