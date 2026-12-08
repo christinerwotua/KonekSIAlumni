@@ -1,3 +1,4 @@
+{{-- TASK 16 | SD 5.16.2 | 1.1.1.1.1.1.1.1 — Tampilkan Mentoring Hub. --}}
 <x-layouts.app title="Mentoring">
     <section class="grid gap-8 rounded-2xl border border-line bg-white p-6 md:grid-cols-[1fr_320px] md:items-center md:p-10">
         <div>
@@ -44,6 +45,7 @@
                     </div>
                     <div class="mt-auto flex gap-2">
                         <a href="{{ route('alumni.show', ['user' => $mentor->alumni, 'back' => route('mentoring.index')]) }}" class="rounded-lg border border-line px-3 py-2 text-sm font-semibold text-ink hover:bg-surface">Profil</a>
+                        {{-- TASK 18 | SD 5.18.2 | 1 dan 1.1 — Book Session membuka formulir untuk mentor terpilih. --}}
                         <a href="{{ route('mentoring.create', $mentor) }}" class="flex-1 rounded-lg border border-primary-dark bg-[#F8F9FF] py-2 text-center text-sm font-semibold text-primary-dark hover:bg-primary-dark/5">Book Session</a>
                     </div>
                 </article>

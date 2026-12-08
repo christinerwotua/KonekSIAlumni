@@ -24,6 +24,7 @@
             <a href="{{ route('dashboard') }}" class="text-2xl font-bold text-primary-dark">KonekSI</a>
 
             <div class="hidden items-center gap-8 md:flex">
+                {{-- TASK 16 | SD 5.16.2 | 1 dan 1.1 — Menu Mentoring pada $menu membuka mentoring.index. --}}
                 @foreach ($menu as $item)
                     @php $active = request()->routeIs(...(array) $item['active']); @endphp
                     <a href="{{ route($item['route']) }}" @class([

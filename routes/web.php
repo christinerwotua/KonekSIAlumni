@@ -2,7 +2,7 @@
 
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Auth\LoginController;
-use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\Auth\RegistrationController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DirektoriController;
 use App\Http\Controllers\LamaranController;
@@ -14,9 +14,9 @@ use App\Http\Controllers\MentorProfileController;
 use App\Http\Controllers\NotifikasiController;
 use App\Http\Controllers\PhotoController;
 use App\Http\Controllers\ProfilController;
+use App\Http\Controllers\TalentController;
 use App\Http\Controllers\TalentDocumentController;
 use App\Http\Controllers\TalentPoolController;
-use App\Http\Controllers\TalentProfileController;
 use App\Models\Connection;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
@@ -29,8 +29,8 @@ Route::view('/offline', 'offline')->name('offline');
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'create'])->name('login');
     Route::post('/login', [LoginController::class, 'store'])->name('login.store');
-    Route::get('/register', [RegisterController::class, 'create'])->name('register');
-    Route::post('/register', [RegisterController::class, 'store'])->name('register.store');
+    Route::get('/register', [RegistrationController::class, 'displayFormRegistrasi'])->name('register');
+    Route::post('/register', [RegistrationController::class, 'updateDataAkun'])->name('register.store');
 });
 
 // ---------- Sudah login ----------
@@ -51,13 +51,15 @@ Route::middleware('auth')->group(function () {
     // Talent Pool
     Route::get('/talent-pool', [TalentPoolController::class, 'index'])->name('talent.index');
     Route::middleware('role:mahasiswa')->group(function () {
-        Route::get('/talent-pool/profil-saya', [TalentProfileController::class, 'edit'])->name('talent.edit');
-        Route::put('/talent-pool/profil-saya', [TalentProfileController::class, 'update'])->name('talent.update');
+        Route::get('/talent-pool/profil-saya', [TalentController::class, 'edit'])->name('talent.edit');
+        Route::put('/talent-pool/profil-saya', [TalentController::class, 'update'])->name('talent.update');
+        Route::patch('/talent-pool/status', [TalentPoolController::class, 'ubahStatus'])->name('talent.status');
         Route::post('/talent-pool/dokumen', [TalentDocumentController::class, 'store'])->name('talent.documents.store');
         Route::delete('/talent-pool/dokumen/{document}', [TalentDocumentController::class, 'destroy'])->name('talent.documents.destroy');
     });
     Route::get('/talent-pool/dokumen/{document}', [TalentDocumentController::class, 'download'])->name('talent.documents.download');
-    Route::get('/talent-pool/{talent}', [TalentPoolController::class, 'show'])->name('talent.show');
+    // TASK 17 | SD 5.17.2 | 1.1.1 — showTalent(id) dengan binding profil talent.
+    Route::get('/talent-pool/{talent}', [TalentController::class, 'showTalent'])->name('talent.show');
 
     // Job Referral
     Route::get('/job-referral', [JobReferralController::class, 'index'])->name('jobs.index');
@@ -77,16 +79,21 @@ Route::middleware('auth')->group(function () {
     Route::get('/pemberi-referral/{user}', [JobReferralController::class, 'ambilDataAlumni'])->name('jobs.pemberi');
 
     // Mentoring
+    // TASK 16 | SD 5.16.2 | 1.1.1 — index() membuka Mentoring Hub.
     Route::get('/mentoring', [MentoringController::class, 'index'])->name('mentoring.index');
     Route::middleware('role:alumni')->group(function () {
         Route::get('/mentoring/profil-mentor', [MentorProfileController::class, 'edit'])->name('mentor-profile.edit');
         Route::put('/mentoring/profil-mentor', [MentorProfileController::class, 'update'])->name('mentor-profile.update');
-        Route::patch('/mentoring/pengajuan/{mentoringRequest}', [MentoringRequestController::class, 'respond'])->name('mentoring.respond');
+        // TASK 20 | SD 5.20.2 | 1.1.1 — kelolaPengajuan(request, id) memproses keputusan.
+        Route::patch('/mentoring/pengajuan/{mentoringRequest}', [MentoringController::class, 'kelolaPengajuan'])->name('mentoring.respond');
     });
     Route::middleware('role:mahasiswa')->group(function () {
-        Route::get('/mentoring/ajukan/{mentor}', [MentoringRequestController::class, 'create'])->name('mentoring.create');
-        Route::post('/mentoring/ajukan/{mentor}', [MentoringRequestController::class, 'store'])->name('mentoring.store');
+        // TASK 18 | SD 5.18.2 | 1.1.1 — formPengajuan(id) membuka formulir mentor terpilih.
+        Route::get('/mentoring/ajukan/{mentor}', [MentoringController::class, 'formPengajuan'])->name('mentoring.create');
+        // TASK 19 | SD 5.19.2 | 4.1.1 — ajukan(request, id) memproses pengiriman formulir.
+        Route::post('/mentoring/ajukan/{mentor}', [MentoringController::class, 'ajukan'])->name('mentoring.store');
     });
+    // TASK 20 | SD 5.20.2 | Implementasi — Akses tambahan ke Detail Pengajuan lewat tombol Buka.
     Route::get('/mentoring/pengajuan/{mentoringRequest}', [MentoringRequestController::class, 'show'])->name('mentoring.show');
 
     // Notifikasi
@@ -101,7 +108,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/notifikasi/{notification}', [NotifikasiController::class, 'show'])->name('notifications.show');
 
     // Account Settings
-    Route::get('/akun', [AccountController::class, 'edit'])->name('account.edit');
-    Route::put('/akun', [AccountController::class, 'update'])->name('account.update');
+    Route::get('/akun', [AccountController::class, 'openAccountSetting'])->name('account.edit');
+    Route::put('/akun', [AccountController::class, 'updateDataAkun'])->name('account.update');
     Route::put('/akun/password', [AccountController::class, 'updatePassword'])->name('account.password');
 });
