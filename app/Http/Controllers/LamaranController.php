@@ -8,10 +8,12 @@ use App\Models\UserNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
-class JobApplicationController extends Controller
+class class LamaranController extends Controller
 {
+    /** SD Apply Job Referral: buka form apply. */
     public function create(Request $request, JobReferral $job): View|RedirectResponse
     {
         if ($redirect = $this->guard($request, $job)) {
@@ -23,21 +25,39 @@ class JobApplicationController extends Controller
         return view('jobs.apply', ['job' => $job, 'documents' => $documents]);
     }
 
+    /** SD Apply Job Referral: validasi isian, lalu tampilkan ringkasan pengajuan. */
+    public function review(Request $request, JobReferral $job): View|RedirectResponse
+    {
+        if ($redirect = $this->guard($request, $job)) {
+            return $redirect;
+        }
+
+        // Tombol "Kembali Edit" di halaman ringkasan: kembali ke form dengan isian lama.
+        if ($request->boolean('edit')) {
+            return redirect()->route('applications.create', $job)->withInput($request->except(['_token', 'edit']));
+        }
+
+        $data = $this->validateApplication($request);
+        $cv = $request->user()->talentProfile->documents()->findOrFail($data['cv_id']);
+
+        return view('jobs.apply-review', ['job' => $job, 'data' => $data, 'cv' => $cv]);
+    }
+
+    /** SD Apply Job Referral: kirim lamaran setelah ringkasan dikonfirmasi. */
     public function store(Request $request, JobReferral $job): RedirectResponse
     {
         if ($redirect = $this->guard($request, $job)) {
             return $redirect;
         }
 
-        $myDocumentIds = $request->user()->talentProfile?->documents()->pluck('id')->all() ?? [];
+        try {
+            $data = $this->validateApplication($request);
+        } catch (ValidationException $e) {
+            // Jika gagal, kembali ke form (bukan ke URL ringkasan yang hanya bisa POST).
+            throw $e->redirectTo(route('applications.create', $job));
+        }
 
-        $data = $request->validate([
-            'cv_id' => ['required', Rule::in($myDocumentIds)],
-            'message' => ['required', 'string', 'max:3000'],
-        ], ['cv_id.required' => 'Pilih CV yang akan dikirim. Unggah dulu di Profil Talent jika belum ada.'],
-            ['cv_id' => 'CV', 'message' => 'alasan melamar']);
-
-        $application = $job->applications()->create($data + [
+        $job->applications()->create($data + [
             'mahasiswa_id' => $request->user()->id,
             'status' => 'pending',
         ]);
@@ -48,7 +68,7 @@ class JobApplicationController extends Controller
         return redirect()->route('jobs.show', $job)->with('status', 'Lamaran terkirim. Pantau statusnya di halaman ini.');
     }
 
-    /** Alumni pemilik lowongan menerima atau menolak lamaran. */
+    /** Alumni pemilik lowongan menerima / menolak lamaran. */
     public function update(Request $request, JobApplication $application): RedirectResponse
     {
         $application->load('jobReferral');
@@ -78,5 +98,17 @@ class JobApplicationController extends Controller
         }
 
         return null;
+    }
+
+    /** Validasi isian lamaran, dipakai review() dan store(). */
+    private function validateApplication(Request $request): array
+    {
+        $myDocumentIds = $request->user()->talentProfile?->documents()->pluck('id')->all() ?? [];
+
+        return $request->validate([
+            'cv_id' => ['required', Rule::in($myDocumentIds)],
+            'message' => ['required', 'string', 'max:3000'],
+        ], ['cv_id.required' => 'Pilih CV yang akan dikirim. Unggah dulu di Profil Talent jika belum ada.'],
+            ['cv_id' => 'CV', 'message' => 'alasan melamar']);
     }
 }
