@@ -18,7 +18,16 @@ class MentorProfileController extends Controller
         $data = $request->validate([
             'expertise' => ['required', 'string', 'max:1000'],
             'description' => ['nullable', 'string', 'max:3000'],
-        ], [], ['expertise' => 'bidang keahlian', 'description' => 'deskripsi']);
+            'industry' => ['nullable', 'string', 'max:100'],
+            'experience_years' => ['nullable', 'integer', 'min:0', 'max:80'],
+            'is_available' => ['nullable', 'boolean'],
+        ], [], [
+            'expertise' => 'bidang keahlian',
+            'description' => 'deskripsi',
+            'industry' => 'industri',
+            'experience_years' => 'tahun pengalaman',
+            'is_available' => 'ketersediaan',
+        ]);
 
         $request->user()->mentorProfile()->updateOrCreate([], $data);
 
