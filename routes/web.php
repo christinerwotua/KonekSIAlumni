@@ -1,18 +1,19 @@
 <?php
 
 use App\Http\Controllers\AccountController;
-use App\Http\Controllers\AlumniDirectoryController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
-use App\Http\Controllers\ConnectionController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DirektoriController;
 use App\Http\Controllers\LamaranController;
 use App\Http\Controllers\JobReferralController;
+use App\Http\Controllers\KoneksiController;
 use App\Http\Controllers\MentoringController;
 use App\Http\Controllers\MentoringRequestController;
 use App\Http\Controllers\MentorProfileController;
-use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\NotifikasiController;
 use App\Http\Controllers\PhotoController;
+use App\Http\Controllers\ProfilController;
 use App\Http\Controllers\TalentDocumentController;
 use App\Http\Controllers\TalentPoolController;
 use App\Http\Controllers\TalentProfileController;
@@ -40,12 +41,12 @@ Route::middleware('auth')->group(function () {
     Route::get('/foto/{user}', [PhotoController::class, 'show'])->name('photos.show');
 
     // Direktori Alumni & Koneksi
-    Route::get('/direktori', [AlumniDirectoryController::class, 'index'])->name('alumni.index');
-    Route::get('/direktori/{user}', [AlumniDirectoryController::class, 'show'])->name('alumni.show');
-    Route::get('/koneksi', [ConnectionController::class, 'index'])->name('connections.index');
-    Route::post('/koneksi/{alumni}', [ConnectionController::class, 'store'])->middleware('role:mahasiswa')->name('connections.store');
-    Route::patch('/koneksi/{connection}', [ConnectionController::class, 'update'])->middleware('role:alumni')->name('connections.update');
-    Route::delete('/koneksi/{connection}', [ConnectionController::class, 'destroy'])->name('connections.destroy');
+    Route::get('/direktori', [DirektoriController::class, 'getAlumniDirectory'])->name('alumni.index');
+    Route::get('/direktori/{user}', [ProfilController::class, 'getAlumniProfile'])->name('alumni.show');
+    Route::get('/koneksi', [KoneksiController::class, 'index'])->name('connections.index');
+    Route::post('/koneksi/{alumni}', [KoneksiController::class, 'sendConnectionRequest'])->middleware('role:mahasiswa')->name('connections.store');
+    Route::patch('/koneksi/{connection}', [KoneksiController::class, 'update'])->middleware('role:alumni')->name('connections.update');
+    Route::delete('/koneksi/{connection}', [KoneksiController::class, 'destroy'])->name('connections.destroy');
 
     // Talent Pool
     Route::get('/talent-pool', [TalentPoolController::class, 'index'])->name('talent.index');
@@ -89,9 +90,15 @@ Route::middleware('auth')->group(function () {
     Route::get('/mentoring/pengajuan/{mentoringRequest}', [MentoringRequestController::class, 'show'])->name('mentoring.show');
 
     // Notifikasi
-    Route::get('/notifikasi', [NotificationController::class, 'index'])->name('notifications.index');
-    Route::post('/notifikasi/baca-semua', [NotificationController::class, 'readAll'])->name('notifications.read-all');
-    Route::get('/notifikasi/{notification}', [NotificationController::class, 'show'])->name('notifications.show');
+    // /notifikasi tetap ada (dipakai ikon lonceng navbar) dan mengarahkan sesuai role
+    Route::get('/notifikasi', fn () => redirect()->route(
+        auth()->user()->isAlumni() ? 'notifications.alumni' : 'notifications.mahasiswa'
+    ))->name('notifications.index');
+    // Route statis harus didefinisikan sebelum /notifikasi/{notification}
+    Route::get('/notifikasi/mahasiswa', [NotifikasiController::class, 'getStudentNotifications'])->middleware('role:mahasiswa')->name('notifications.mahasiswa');
+    Route::get('/notifikasi/alumni', [NotifikasiController::class, 'getAlumniNotifications'])->middleware('role:alumni')->name('notifications.alumni');
+    Route::post('/notifikasi/baca-semua', [NotifikasiController::class, 'readAll'])->name('notifications.read-all');
+    Route::get('/notifikasi/{notification}', [NotifikasiController::class, 'show'])->name('notifications.show');
 
     // Account Settings
     Route::get('/akun', [AccountController::class, 'edit'])->name('account.edit');
