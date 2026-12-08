@@ -13,7 +13,7 @@ class AccountController extends Controller
 {
     private const MIN_GRADUATION_YEAR = 1960;
 
-    public function edit(Request $request): View
+    public function openAccountSetting(Request $request): View
     {
         $user = $request->user()->load([
             'alumniProfile',
@@ -35,7 +35,7 @@ class AccountController extends Controller
         ]);
     }
 
-    public function update(Request $request): RedirectResponse
+    public function updateDataAkun(Request $request): RedirectResponse
     {
         $user = $request->user();
 

@@ -41,6 +41,7 @@
                     <h2 class="text-lg font-semibold text-primary-dark">Tampil di Talent Pool</h2>
                     <p class="text-sm">Aktifkan supaya alumni dan rekruter bisa menemukan profil Anda.</p>
                 </div>
+                {{-- Toggle visibilitas menentukan apakah profil mahasiswa tampil di daftar Talent Pool akun lain. --}}
                 <label class="relative inline-flex cursor-pointer items-center">
                     <input type="checkbox" name="is_visible" value="1" class="peer sr-only" @checked(old('is_visible', $profile->is_visible))>
                     <span class="h-7 w-14 rounded-full bg-line transition peer-checked:bg-primary-dark"></span>
