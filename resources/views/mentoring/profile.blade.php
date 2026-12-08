@@ -11,6 +11,12 @@
                 placeholder="Analisis Data, SQL, Persiapan Magang" required />
             <x-textarea name="description" label="Deskripsi singkat" rows="5" :value="$profile?->description"
                 placeholder="Ceritakan pengalaman Anda dan topik yang bisa Anda bimbing." />
+            <x-input name="industry" label="Industri (opsional)" :value="$profile?->industry" maxlength="100" />
+            <x-input name="experience_years" type="number" label="Tahun pengalaman (opsional)"
+                :value="$profile?->experience_years" min="0" max="80" step="1" />
+            <x-select name="is_available" label="Ketersediaan (opsional)" placeholder="Belum ditentukan"
+                :selected="$profile?->is_available === null ? null : (int) $profile->is_available"
+                :options="[1 => 'Menerima pengajuan', 0 => 'Sedang tidak tersedia']" />
             <div class="flex justify-end gap-3">
                 <x-button :href="route('mentoring.index')" variant="outline" class="py-2.5! text-sm">Batal</x-button>
                 <x-button type="submit" variant="dark" class="py-2.5! text-sm">Simpan</x-button>

@@ -12,7 +12,18 @@ class MentorProfile extends Model
         'alumni_id',
         'expertise',
         'description',
+        'industry',
+        'experience_years',
+        'is_available',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'experience_years' => 'integer',
+            'is_available' => 'boolean',
+        ];
+    }
 
     public function alumni(): BelongsTo
     {

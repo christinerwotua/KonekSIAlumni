@@ -1,5 +1,5 @@
 {{-- TASK 19 | SD 5.19.2 | Implementasi — Isian tersimpan tampil pada detail yang dapat diakses pengaju atau mentor terkait. --}}
-<dl class="mt-6 space-y-5 text-ink">
+<dl class="mt-6 space-y-4 leading-relaxed text-ink wrap-anywhere">
     <div>
         <dt class="text-sm font-semibold text-muted">Topik</dt>
         <dd class="mt-1 text-lg">{{ $mentoringRequest->topic }}</dd>

@@ -1,8 +1,8 @@
 <x-layouts.app title="Detail Notifikasi">
     <x-back-link :href="route('notifications.index')">Kembali ke Daftar Notifikasi</x-back-link>
 
-    <article class="mx-auto max-w-[768px] rounded-lg border border-[#E1E3E4] bg-white p-6 md:p-8">
-        <header class="flex flex-col gap-3 border-b border-[#E1E3E4] pb-5 sm:flex-row sm:items-center sm:justify-between">
+    <article @class(['max-w-[768px] rounded-lg border border-[#E1E3E4] bg-white p-6 md:p-8', 'mx-auto' => ! $mentoringRequest])>
+        <header @class(['flex flex-col gap-3 border-b border-[#E1E3E4] pb-5 sm:flex-row sm:justify-between', 'sm:items-start' => $mentoringRequest, 'sm:items-center' => ! $mentoringRequest])>
             @if ($mentoringRequest)
                 <div class="flex items-center gap-4">
                     <x-avatar :user="$mentoringRequest->mahasiswa" size="size-16" text="text-lg" />
@@ -14,11 +14,14 @@
             @else
                 <h1 class="text-2xl font-semibold text-ink">{{ $notification->title }}</h1>
             @endif
-            <div class="flex items-center gap-3">
+            <div @class(['flex', 'flex-col items-start gap-2 sm:items-end' => $mentoringRequest, 'items-center gap-3' => ! $mentoringRequest])>
                 <span class="rounded-full bg-[#007EA3] px-3 py-1 text-xs font-medium text-white">
                     {{ $mentoringRequest ? 'Permintaan Mentoring' : (['job_referral' => 'Job Referral', 'mentoring' => 'Mentoring', 'connection' => 'Koneksi'][$notification->type] ?? 'Info') }}
                 </span>
                 <span class="text-sm text-[#6E797F]">{{ $notification->created_at?->translatedFormat('d M Y, H:i') }}</span>
+                @if ($mentoringRequest?->status === 'pending')
+                    <x-status-chip status="pending" />
+                @endif
             </div>
         </header>
         @if ($mentoringRequest)
@@ -45,9 +48,15 @@
 
         @if ($notification->link)
             {{-- TASK 20 | SD 5.20.2 | Implementasi — Buka tetap tersedia untuk melihat Detail Pengajuan. --}}
-            <div class="mt-8 border-t border-[#E1E3E4] pt-6">
-                <x-button :href="$notification->link" variant="dark" class="py-2.5! text-sm">Buka <x-icon name="arrow-right" class="size-4" /></x-button>
-            </div>
+            @if ($mentoringRequest)
+                <a href="{{ $notification->link }}" class="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-primary-dark hover:underline">
+                    Buka Detail Pengajuan <x-icon name="arrow-right" class="size-4" />
+                </a>
+            @else
+                <div class="mt-8 border-t border-[#E1E3E4] pt-6">
+                    <x-button :href="$notification->link" variant="dark" class="py-2.5! text-sm">Buka <x-icon name="arrow-right" class="size-4" /></x-button>
+                </div>
+            @endif
         @endif
     </article>
 </x-layouts.app>

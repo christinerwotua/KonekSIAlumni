@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AlumniProfile;
 use App\Models\MentoringRequest;
 use App\Models\MentorProfile;
 use App\Models\TalentDocument;
@@ -40,19 +41,54 @@ class MentoringController extends Controller
             ]);
         }
 
-        $search = trim((string) $request->query('q'));
+        $search = $request->query('q');
+        $search = is_string($search) ? trim($search) : '';
+        $job = $request->query('job');
+        $jobs = AlumniProfile::query()
+            ->whereHas('user.mentorProfile')
+            ->whereNotNull('job_title')
+            ->where('job_title', '<>', '')
+            ->distinct()
+            ->orderBy('job_title')
+            ->pluck('job_title');
+        $job = $jobs->containsStrict($job) ? $job : null;
+        $mentorProfiles = MentorProfile::query()->whereHas('alumni', fn ($alumni) => $alumni->where('role', 'alumni'));
+        $industries = (clone $mentorProfiles)
+            ->whereNotNull('industry')
+            ->where('industry', '<>', '')
+            ->distinct()
+            ->orderBy('industry')
+            ->pluck('industry');
+        $industry = $request->query('industry');
+        $industry = $industries->containsStrict($industry) ? $industry : null;
+
+        $experienceOptions = ['1', '3', '5', '10'];
+        $experience = $request->query('experience');
+        $experience = in_array($experience, $experienceOptions, true) ? $experience : null;
+        $availability = $request->query('availability');
+        $availability = in_array($availability, ['1', '0'], true) ? $availability : null;
 
         // [SD 5.16.2 | 1.1.1.1] all() direalisasikan dengan query mentor, pencarian, dan paginasi.
-        $mentors = MentorProfile::query()
+        $mentors = $mentorProfiles
             ->with('alumni.alumniProfile')
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($q) use ($search) {
                     $q->where('expertise', 'like', "%{$search}%")
                         ->orWhere('description', 'like', "%{$search}%")
-                        ->orWhereHas('alumni', fn ($a) => $a->where('name', 'like', "%{$search}%"));
+                        ->orWhere('industry', 'like', "%{$search}%")
+                        ->orWhereHas('alumni', fn ($a) => $a->where('name', 'like', "%{$search}%"))
+                        ->orWhereHas('alumni.alumniProfile', fn ($profile) => $profile
+                            ->where('company', 'like', "%{$search}%")
+                            ->orWhere('job_title', 'like', "%{$search}%"));
                 });
             })
+            ->when($job !== null, fn ($query) => $query
+                ->whereHas('alumni.alumniProfile', fn ($profile) => $profile->where('job_title', $job)))
+            ->when($industry !== null, fn ($query) => $query->where('industry', $industry))
+            ->when($experience !== null, fn ($query) => $query->where('experience_years', '>=', (int) $experience))
+            ->when($availability !== null, fn ($query) => $query->where('is_available', $availability === '1'))
             ->latest()
+            ->orderByDesc('id')
             ->paginate(9)
             ->withQueryString();
 
@@ -60,6 +96,15 @@ class MentoringController extends Controller
         // [SD 5.16.2 | 1.1.1.1.1.1.1] loadView(daftarMentor) membuka Hub.
         return view('mentoring.mahasiswa', [
             'mentors' => $mentors,
+            'search' => $search,
+            'job' => $job,
+            'jobs' => $jobs,
+            'industries' => $industries,
+            'industry' => $industry,
+            'experienceOptions' => $experienceOptions,
+            'experience' => $experience,
+            'availability' => $availability,
+            'hasFilters' => $search !== '' || $job !== null || $industry !== null || $experience !== null || $availability !== null,
             'myRequests' => MentoringRequest::with('mentor.alumni')
                 ->where('mahasiswa_id', $user->id)->latest()->get(),
         ]);
