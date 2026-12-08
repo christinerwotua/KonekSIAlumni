@@ -6,7 +6,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\ConnectionController;
 use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\JobApplicationController;
+use App\Http\Controllers\LamaranController;
 use App\Http\Controllers\JobReferralController;
 use App\Http\Controllers\MentoringController;
 use App\Http\Controllers\MentoringRequestController;
@@ -16,6 +16,8 @@ use App\Http\Controllers\PhotoController;
 use App\Http\Controllers\TalentDocumentController;
 use App\Http\Controllers\TalentPoolController;
 use App\Http\Controllers\TalentProfileController;
+use App\Models\Connection;
+use App\Models\User;
 use Illuminate\Support\Facades\Route;
 
 // ---------- Publik ----------
@@ -63,14 +65,15 @@ Route::middleware('auth')->group(function () {
         Route::post('/job-referral/pratinjau', [JobReferralController::class, 'preview'])->name('jobs.preview');
         Route::post('/job-referral', [JobReferralController::class, 'store'])->name('jobs.store');
         Route::patch('/job-referral/{job}/status', [JobReferralController::class, 'toggleStatus'])->name('jobs.status');
-        Route::patch('/lamaran/{application}', [JobApplicationController::class, 'update'])->name('applications.update');
+        Route::patch('/lamaran/{application}', [LamaranController::class, 'update'])->name('applications.update');
     });
     Route::middleware('role:mahasiswa')->group(function () {
-        Route::get('/job-referral/{job}/apply', [JobApplicationController::class, 'create'])->name('applications.create');
-        Route::post('/job-referral/{job}/apply/ringkasan', [JobApplicationController::class, 'review'])->name('applications.review');
-        Route::post('/job-referral/{job}/apply', [JobApplicationController::class, 'store'])->name('applications.store');
+        Route::get('/job-referral/{job}/apply', [LamaranController::class, 'create'])->name('applications.create');
+        Route::post('/job-referral/{job}/apply/ringkasan', [LamaranController::class, 'review'])->name('applications.review');
+        Route::post('/job-referral/{job}/apply', [LamaranController::class, 'store'])->name('applications.store');
     });
     Route::get('/job-referral/{job}', [JobReferralController::class, 'show'])->name('jobs.show');
+    Route::get('/pemberi-referral/{user}', [JobReferralController::class, 'ambilDataAlumni'])->name('jobs.pemberi');
 
     // Mentoring
     Route::get('/mentoring', [MentoringController::class, 'index'])->name('mentoring.index');

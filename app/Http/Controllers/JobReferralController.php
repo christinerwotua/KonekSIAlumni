@@ -87,6 +87,23 @@ class JobReferralController extends Controller
                 : null,
         ]);
     }
+    /** SD Melihat Profil Pemberi Job Referral: data alumni pemberi referral. */
+    public function ambilDataAlumni(Request $request, User $user): View
+    {
+        abort_unless($user->isAlumni(), 404);
+
+        $user->load(['alumniProfile', 'mentorProfile', 'jobReferrals' => fn ($q) => $q->latest()->take(5)]);
+
+        $connection = $request->user()->isMahasiswa()
+            ? Connection::where('mahasiswa_id', $request->user()->id)->where('alumni_id', $user->id)->first()
+            : null;
+
+        return view('alumni.show', [
+            'alumnus' => $user,
+            'connection' => $connection,
+            'backUrl' => $request->query('back'),
+        ]);
+    }
 
     /** Alumni pemilik membuka / menutup lowongan. */
     public function toggleStatus(Request $request, JobReferral $job): RedirectResponse
