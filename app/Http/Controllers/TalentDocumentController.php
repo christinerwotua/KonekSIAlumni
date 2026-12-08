@@ -47,10 +47,9 @@ class TalentDocumentController extends Controller
         $document->load('talentProfile');
         $owner = $document->talentProfile->user_id == $request->user()->id;
 
-        // Pemilik selalu bisa; orang lain hanya jika profilnya aktif di Talent Pool
-        // atau dokumen dilampirkan ke lamaran/pengajuan mentoring yang ditujukan kepadanya.
+        // Lampiran yang diunggah lewat Mentoring hanya dibagikan melalui pengajuan atau lamaran terkait.
         $allowed = $owner
-            || $document->talentProfile->is_visible
+            || ($document->talentProfile->is_visible && ! $document->isMentoringAttachment())
             || \App\Models\JobApplication::where('cv_id', $document->id)
                 ->whereHas('jobReferral', fn ($q) => $q->where('alumni_id', $request->user()->id))->exists()
             || \App\Models\MentoringRequest::where('cv_id', $document->id)

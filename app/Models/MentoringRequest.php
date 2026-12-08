@@ -10,8 +10,8 @@ class MentoringRequest extends Model
     public const STATUS_LABELS = ['pending' => 'Menunggu', 'accepted' => 'Diterima', 'rejected' => 'Ditolak'];
 
     protected $fillable = [
-        'mentor_id', 'mahasiswa_id', 'cv_id', 'topic', 'goal',
-        'proposed_schedule', 'status', 'response_message', 'responded_at',
+        'mentor_id', 'mahasiswa_id', 'cv_id', 'topic', 'goal', 'experience',
+        'proposed_schedule', 'additional_message', 'status', 'response_message', 'responded_at',
     ];
 
     protected function casts(): array

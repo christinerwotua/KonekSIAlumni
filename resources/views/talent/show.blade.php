@@ -1,8 +1,10 @@
 @php
     $user = $talent->user;
     $isMine = $user->id == auth()->id();
+    $documents = $isMine ? $talent->documents : $talent->documents->reject->isMentoringAttachment();
 @endphp
 
+{{-- TASK 17 | SD 5.17.2 | 2 — Tampilkan Detail Profil Talent. --}}
 <x-layouts.app :title="$user->name">
     <x-back-link :href="route('talent.index')">Kembali ke Talent Pool</x-back-link>
 
@@ -57,11 +59,11 @@
 
             <section class="rounded-xl border border-line bg-white p-6 md:p-8">
                 <h2 class="flex items-center gap-2 text-2xl font-semibold text-ink"><x-icon name="document" /> Documents</h2>
-                @if ($talent->documents->isEmpty())
+                @if ($documents->isEmpty())
                     <p class="mt-4">Belum ada dokumen.</p>
                 @else
                     <div class="mt-4 grid gap-4 sm:grid-cols-2">
-                        @foreach ($talent->documents as $document)
+                        @foreach ($documents as $document)
                             <a href="{{ route('talent.documents.download', $document) }}" class="flex items-center gap-4 rounded-lg border border-line p-4 hover:border-primary">
                                 <span class="rounded bg-[#FFDAD6] p-3 text-red-700"><x-icon name="document" /></span>
                                 <span class="min-w-0 flex-1">

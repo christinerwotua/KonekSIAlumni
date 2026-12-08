@@ -29,42 +29,18 @@
             </div>
         </header>
 
-        <dl class="mt-6 space-y-5 text-ink">
-            <div>
-                <dt class="text-sm font-semibold text-muted">Topik</dt>
-                <dd class="mt-1 text-lg">{{ $req->topic }}</dd>
-            </div>
-            <div>
-                <dt class="text-sm font-semibold text-muted">Tujuan</dt>
-                <dd class="mt-1 whitespace-pre-line">{{ $req->goal }}</dd>
-            </div>
-            <div>
-                <dt class="text-sm font-semibold text-muted">Jadwal usulan</dt>
-                <dd class="mt-1 flex items-center gap-2"><x-icon name="calendar" class="size-4" /> {{ $req->proposed_schedule?->translatedFormat('l, d F Y \p\u\k\u\l H:i') }}</dd>
-            </div>
-            @if ($req->cv)
-                <div>
-                    <dt class="text-sm font-semibold text-muted">Lampiran</dt>
-                    <dd class="mt-1"><a href="{{ route('talent.documents.download', $req->cv) }}" class="inline-flex items-center gap-2 font-semibold text-primary-dark hover:underline"><x-icon name="download" class="size-4" /> {{ $req->cv->file_name }}</a></dd>
-                </div>
-            @endif
-            @if ($req->response_message || $req->responded_at)
-                <div class="rounded-lg bg-surface p-4">
-                    <dt class="text-sm font-semibold text-muted">Tanggapan mentor {{ $req->responded_at ? '(' . $req->responded_at->diffForHumans() . ')' : '' }}</dt>
-                    <dd class="mt-1 whitespace-pre-line">{{ $req->response_message ?: '-' }}</dd>
-                </div>
-            @endif
-        </dl>
+        @include('mentoring.request-fields', ['mentoringRequest' => $req])
+
+        @if ($req->response_message || $req->responded_at)
+            <dl class="mt-5 rounded-lg bg-surface p-4 text-ink">
+                <dt class="text-sm font-semibold text-muted">Tanggapan mentor {{ $req->responded_at ? '(' . $req->responded_at->diffForHumans() . ')' : '' }}</dt>
+                <dd class="mt-1 whitespace-pre-line">{{ $req->response_message ?: '-' }}</dd>
+            </dl>
+        @endif
 
         @if ($isMentor && $req->status === 'pending')
-            <form method="POST" action="{{ route('mentoring.respond', $req) }}" class="mt-8 space-y-4 border-t border-[#E1E3E4] pt-6">
-                @csrf @method('PATCH')
-                <x-textarea name="response_message" label="Tanggapan untuk mahasiswa" rows="3" placeholder="Contoh: Boleh, siapkan CV yang akan dibahas. Kita bertemu lewat Google Meet." />
-                <div class="flex gap-3">
-                    <x-button type="submit" name="status" value="accepted" variant="dark" class="py-2.5! text-sm">Terima Permintaan</x-button>
-                    <x-button type="submit" name="status" value="rejected" variant="ghost" class="py-2.5! text-sm">Tolak</x-button>
-                </div>
-            </form>
+            {{-- TASK 20 | SD 5.20.2 | Implementasi — Form keputusan juga tersedia melalui Detail Pengajuan. --}}
+            @include('mentoring.response-form', ['mentoringRequest' => $req])
         @endif
     </article>
 </x-layouts.app>

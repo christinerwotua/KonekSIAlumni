@@ -3,11 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\TalentDocument;
+use App\Models\TalentProfile;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-class TalentProfileController extends Controller
+class TalentController extends Controller
 {
     public function edit(Request $request): View
     {
@@ -44,5 +45,24 @@ class TalentProfileController extends Controller
         ]);
 
         return redirect()->route('talent.index')->with('status', 'Profil talent berhasil disimpan.');
+    }
+
+    /**
+     * TASK 17 — Melihat Detail Profil Talent
+     * SD 5.17.2 · RD 5.17.1
+     * Aktor Alumni · Named route talent.show
+     *
+     * Menampilkan profil talent dan dokumen yang diizinkan. Pemilik dapat melihat profil tersembunyi.
+     */
+    public function showTalent(Request $request, TalentProfile $talent): View
+    {
+        // [SD 5.17.2 | Implementasi] Profil tersembunyi hanya dapat dibuka oleh pemilik.
+        abort_unless($talent->is_visible || $talent->user_id == $request->user()->id, 404);
+
+        // [SD 5.17.2 | 1.1.1.1 dan 1.1.1.1.1] Route model binding menggantikan find(id), lalu relasi profil dan dokumen dimuat.
+        $talent->load(['user.mahasiswaProfile', 'documents']);
+
+        // [SD 5.17.2 | 1.1.1.1.1.1 dan 1.1.1.1.1.1.1] dataProfilTalent diteruskan ke view detail.
+        return view('talent.show', ['talent' => $talent]);
     }
 }

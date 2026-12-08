@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\TalentProfile;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -35,13 +36,14 @@ class TalentPoolController extends Controller
         ]);
     }
 
-    public function show(Request $request, TalentProfile $talent): View
+    /** SD Mengelola Talent Pool: mahasiswa mengubah status tampil/tidak di Talent Pool. */
+    public function ubahStatus(Request $request): RedirectResponse
     {
-        // Profil yang belum diaktifkan hanya bisa dilihat pemiliknya.
-        abort_unless($talent->is_visible || $talent->user_id == $request->user()->id, 404);
+        $profile = $request->user()->talentProfile()->firstOrCreate([], ['is_visible' => false]);
+        $profile->update(['is_visible' => ! $profile->is_visible]);
 
-        $talent->load(['user.mahasiswaProfile', 'documents']);
-
-        return view('talent.show', ['talent' => $talent]);
+        return back()->with('status', $profile->is_visible
+            ? 'Profil talent sekarang tampil di Talent Pool.'
+            : 'Profil talent disembunyikan dari Talent Pool.');
     }
 }
