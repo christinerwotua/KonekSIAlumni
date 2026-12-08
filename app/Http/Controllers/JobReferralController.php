@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Connection;
 use App\Models\JobReferral;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
