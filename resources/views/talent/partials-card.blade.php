@@ -18,6 +18,7 @@
         @endif
     </div>
     <div class="mt-auto flex gap-2">
+        {{-- TASK 17 | SD 5.17.2 | 1 dan 1.1 — View Portfolio meminta detail profil talent terpilih. --}}
         <a href="{{ route('talent.show', $talent) }}" class="flex-1 rounded-lg border border-primary-dark py-2.5 text-center text-sm font-semibold text-primary-dark hover:bg-primary-dark/5">View Portfolio</a>
         <a href="mailto:{{ $talent->user->email }}" class="flex items-center rounded-lg bg-primary-dark px-3 text-white hover:opacity-90" aria-label="Kirim email ke {{ $talent->user->name }}"><x-icon name="mail" /></a>
     </div>

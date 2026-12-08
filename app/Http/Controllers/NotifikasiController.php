@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\MentoringRequest;
+use App\Models\User;
 use App\Models\UserNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -37,13 +39,17 @@ class NotifikasiController extends Controller
 
     public function show(Request $request, UserNotification $notification): View
     {
-        abort_unless($notification->user_id == $request->user()->id, 404);
+        $user = $request->user();
+        abort_unless($notification->user_id == $user->id, 404);
 
         if (! $notification->is_read) {
             $notification->update(['is_read' => true]);
         }
 
-        return view('notifications.show', ['notification' => $notification]);
+        return view('notifications.show', [
+            'notification' => $notification,
+            'mentoringRequest' => $this->mentoringRequestFor($user, $notification),
+        ]);
     }
 
     public function readAll(Request $request): RedirectResponse
@@ -51,5 +57,27 @@ class NotifikasiController extends Controller
         $request->user()->inbox()->where('is_read', false)->update(['is_read' => true]);
 
         return back()->with('status', 'Semua notifikasi ditandai sudah dibaca.');
+    }
+
+    private function mentoringRequestFor(User $user, UserNotification $notification): ?MentoringRequest
+    {
+        $link = $notification->link;
+        if (! $user->isAlumni() || $notification->type !== 'mentoring' || $link === null) {
+            return null;
+        }
+
+        $path = parse_url($link, PHP_URL_PATH);
+        $id = is_string($path) ? basename($path) : '';
+        if (! ctype_digit($id)) {
+            return null;
+        }
+
+        // [SD 5.20.2 | Implementasi] Cocokkan tautan kanonis, lalu cari pengajuan dalam relasi mentor penerima.
+        $relative = route('mentoring.show', $id, absolute: false);
+        if (! in_array($link, [$relative, route('mentoring.show', $id), rtrim((string) config('app.url'), '/').$relative], true)) {
+            return null;
+        }
+
+        return $user->mentorProfile?->requests()->with(['mahasiswa.mahasiswaProfile', 'cv'])->find($id);
     }
 }

@@ -14,9 +14,9 @@ use App\Http\Controllers\MentorProfileController;
 use App\Http\Controllers\NotifikasiController;
 use App\Http\Controllers\PhotoController;
 use App\Http\Controllers\ProfilController;
+use App\Http\Controllers\TalentController;
 use App\Http\Controllers\TalentDocumentController;
 use App\Http\Controllers\TalentPoolController;
-use App\Http\Controllers\TalentController;
 use App\Models\Connection;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
@@ -58,7 +58,8 @@ Route::middleware('auth')->group(function () {
         Route::delete('/talent-pool/dokumen/{document}', [TalentDocumentController::class, 'destroy'])->name('talent.documents.destroy');
     });
     Route::get('/talent-pool/dokumen/{document}', [TalentDocumentController::class, 'download'])->name('talent.documents.download');
-    Route::get('/talent-pool/{talent}', [TalentPoolController::class, 'show'])->name('talent.show');
+    // TASK 17 | SD 5.17.2 | 1.1.1 — showTalent(id) dengan binding profil talent.
+    Route::get('/talent-pool/{talent}', [TalentController::class, 'showTalent'])->name('talent.show');
 
     // Job Referral
     Route::get('/job-referral', [JobReferralController::class, 'index'])->name('jobs.index');
@@ -78,16 +79,21 @@ Route::middleware('auth')->group(function () {
     Route::get('/pemberi-referral/{user}', [JobReferralController::class, 'ambilDataAlumni'])->name('jobs.pemberi');
 
     // Mentoring
+    // TASK 16 | SD 5.16.2 | 1.1.1 — index() membuka Mentoring Hub.
     Route::get('/mentoring', [MentoringController::class, 'index'])->name('mentoring.index');
     Route::middleware('role:alumni')->group(function () {
         Route::get('/mentoring/profil-mentor', [MentorProfileController::class, 'edit'])->name('mentor-profile.edit');
         Route::put('/mentoring/profil-mentor', [MentorProfileController::class, 'update'])->name('mentor-profile.update');
-        Route::patch('/mentoring/pengajuan/{mentoringRequest}', [MentoringRequestController::class, 'respond'])->name('mentoring.respond');
+        // TASK 20 | SD 5.20.2 | 1.1.1 — kelolaPengajuan(request, id) memproses keputusan.
+        Route::patch('/mentoring/pengajuan/{mentoringRequest}', [MentoringController::class, 'kelolaPengajuan'])->name('mentoring.respond');
     });
     Route::middleware('role:mahasiswa')->group(function () {
-        Route::get('/mentoring/ajukan/{mentor}', [MentoringRequestController::class, 'create'])->name('mentoring.create');
-        Route::post('/mentoring/ajukan/{mentor}', [MentoringRequestController::class, 'store'])->name('mentoring.store');
+        // TASK 18 | SD 5.18.2 | 1.1.1 — formPengajuan(id) membuka formulir mentor terpilih.
+        Route::get('/mentoring/ajukan/{mentor}', [MentoringController::class, 'formPengajuan'])->name('mentoring.create');
+        // TASK 19 | SD 5.19.2 | 4.1.1 — ajukan(request, id) memproses pengiriman formulir.
+        Route::post('/mentoring/ajukan/{mentor}', [MentoringController::class, 'ajukan'])->name('mentoring.store');
     });
+    // TASK 20 | SD 5.20.2 | Implementasi — Akses tambahan ke Detail Pengajuan lewat tombol Buka.
     Route::get('/mentoring/pengajuan/{mentoringRequest}', [MentoringRequestController::class, 'show'])->name('mentoring.show');
 
     // Notifikasi

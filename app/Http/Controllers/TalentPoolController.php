@@ -46,14 +46,4 @@ class TalentPoolController extends Controller
             ? 'Profil talent sekarang tampil di Talent Pool.'
             : 'Profil talent disembunyikan dari Talent Pool.');
     }
-
-    public function show(Request $request, TalentProfile $talent): View
-    {
-        // Profil yang belum diaktifkan hanya bisa dilihat pemiliknya.
-        abort_unless($talent->is_visible || $talent->user_id == $request->user()->id, 404);
-
-        $talent->load(['user.mahasiswaProfile', 'documents']);
-
-        return view('talent.show', ['talent' => $talent]);
-    }
 }
