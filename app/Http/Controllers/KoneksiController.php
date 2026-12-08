@@ -10,7 +10,9 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
-class ConnectionController extends Controller
+// Adiiba Putri Hanifah 5026241009
+// UC 5.8 - Mengelola Koneksi
+class KoneksiController extends Controller
 {
     public function index(Request $request): View
     {
@@ -24,10 +26,14 @@ class ConnectionController extends Controller
     }
 
     /** Mahasiswa mengirim permintaan koneksi ke alumni. */
-    public function store(Request $request, User $alumni): RedirectResponse
+    //1.1.1. sendConnectionRequest() - Menerima permintaan koneksi dari Route
+    public function sendConnectionRequest(Request $request, User $alumni): RedirectResponse
     {
+        //2. Memeriksa Akun Alumni & //2.1. Mengembalikan Data Alumni (Route Model Binding User $alumni + cek isAlumni())
         abort_unless($alumni->isAlumni(), 404);
 
+        //1.1.1.1. Memeriksa Akun Mahasiswa & //1.1.1.1.1. Mengembalikan Data Mahasiswa (role diverifikasi middleware role:mahasiswa, data via $request->user())
+        //3. Menyimpan Permintaan Koneksi ke model Connection (cek apakah sudah ada sebelumnya)
         $connection = Connection::firstOrNew([
             'mahasiswa_id' => $request->user()->id,
             'alumni_id' => $alumni->id,
@@ -37,12 +43,15 @@ class ConnectionController extends Controller
             return back()->with('status', 'Permintaan koneksi sudah pernah dikirim.');
         }
 
+        //3. Menyimpan Permintaan Koneksi dengan status pending & //3.1. Mengembalikan Status Penyimpanan
         $connection->status = 'pending';
         $connection->save();
 
+        //4. Membuat Notifikasi Koneksi & //4.1. Mengembalikan Status Notifikasi (model UserNotification)
         UserNotification::send($alumni, 'connection', 'Permintaan koneksi baru',
             "{$request->user()->name} ingin terhubung dengan Anda.", route('connections.index'));
 
+        //4.1.1. Menampilkan Hasil Permintaan Koneksi (redirect kembali ke Halaman Detail Profil Alumni dengan flash status)
         return back()->with('status', 'Permintaan koneksi terkirim.');
     }
 
