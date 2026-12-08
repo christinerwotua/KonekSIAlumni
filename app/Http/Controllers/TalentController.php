@@ -7,7 +7,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-class TalentProfileController extends Controller
+class TalentController extends Controller
 {
     public function edit(Request $request): View
     {

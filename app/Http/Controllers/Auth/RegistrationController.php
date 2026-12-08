@@ -12,16 +12,16 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 
-class RegisterController extends Controller
+class RegistrationController extends Controller
 {
-    public function create(Request $request): View
+    public function displayFormRegistrasi(Request $request): View
     {
         $role = $request->query('role') === User::ROLE_MAHASISWA ? User::ROLE_MAHASISWA : User::ROLE_ALUMNI;
 
         return view('auth.register', ['role' => $role]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function updateDataAkun(Request $request): RedirectResponse
     {
         $isMahasiswa = $request->input('role') === User::ROLE_MAHASISWA;
 

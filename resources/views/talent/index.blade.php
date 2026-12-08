@@ -27,6 +27,13 @@
                 @if ($myProfile)
                     <x-button :href="route('talent.show', $myProfile)" variant="ghost" class="py-2.5! text-sm">Lihat</x-button>
                 @endif
+                @if ($myProfile)
+                    <form method="POST" action="{{ route('talent.status') }}">
+                        @csrf
+                        @method('PATCH')
+                        <x-button type="submit" variant="ghost" class="py-2.5! text-sm">{{ $myProfile->is_visible ? 'Sembunyikan' : 'Tampilkan' }}</x-button>
+                    </form>
+                @endif
                 <x-button :href="route('talent.edit')" variant="outline" class="py-2.5! text-sm"><x-icon name="pencil" class="size-4" /> Edit Profil</x-button>
             </div>
         </section>
