@@ -60,12 +60,14 @@ Route::middleware('auth')->group(function () {
     Route::get('/job-referral', [JobReferralController::class, 'index'])->name('jobs.index');
     Route::middleware('role:alumni')->group(function () {
         Route::get('/job-referral/tambah', [JobReferralController::class, 'create'])->name('jobs.create');
+        Route::post('/job-referral/pratinjau', [JobReferralController::class, 'preview'])->name('jobs.preview');
         Route::post('/job-referral', [JobReferralController::class, 'store'])->name('jobs.store');
         Route::patch('/job-referral/{job}/status', [JobReferralController::class, 'toggleStatus'])->name('jobs.status');
         Route::patch('/lamaran/{application}', [JobApplicationController::class, 'update'])->name('applications.update');
     });
     Route::middleware('role:mahasiswa')->group(function () {
         Route::get('/job-referral/{job}/apply', [JobApplicationController::class, 'create'])->name('applications.create');
+        Route::post('/job-referral/{job}/apply/ringkasan', [JobApplicationController::class, 'review'])->name('applications.review');
         Route::post('/job-referral/{job}/apply', [JobApplicationController::class, 'store'])->name('applications.store');
     });
     Route::get('/job-referral/{job}', [JobReferralController::class, 'show'])->name('jobs.show');
