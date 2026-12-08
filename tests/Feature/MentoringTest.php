@@ -41,11 +41,147 @@ class MentoringTest extends TestCase
             ->assertViewIs('mentoring.create')
             ->assertSee($mentor->alumni->name)
             ->assertSee($document->file_name)
+            ->assertSee('Gunakan CV yang sudah tersimpan')
             ->assertSeeInOrder(['Tujuan Mentoring', 'Pengalaman & Persiapan', 'Ketersediaan Waktu', 'Pesan Tambahan (Opsional)'])
             ->assertSee('enctype="multipart/form-data"', false)
             ->assertSee('name="attachment"', false)
             ->assertSee('maks. 10 MB');
         $this->get(route('mentoring.create', 999999))->assertNotFound();
+    }
+
+    public function test_job_filter_and_company_search_survive_mentor_pagination(): void
+    {
+        $student = User::factory()->mahasiswa()->create();
+        for ($index = 0; $index < 10; $index++) {
+            $this->mentor()->alumni->alumniProfile()->updateOrCreate([], [
+                'job_title' => 'Data Analyst', 'company' => 'Studio Data',
+            ]);
+        }
+        $other = $this->mentor();
+        $other->alumni->alumniProfile()->updateOrCreate([], [
+            'job_title' => 'Auditor', 'company' => 'Studio Data',
+        ]);
+        $filters = ['q' => 'Studio Data', 'job' => 'Data Analyst'];
+        $secondPage = route('mentoring.index', $filters + ['page' => 2]);
+
+        $this->actingAs($student)->get(route('mentoring.index', $filters))->assertOk()
+            ->assertSee('Load More Mentors')
+            ->assertSee($secondPage)
+            ->assertDontSee($other->alumni->name)
+            ->assertViewHas('mentors', fn ($mentors) => $mentors->total() === 10 && $mentors->count() === 9);
+
+        $this->get($secondPage)->assertOk()->assertDontSee('Load More Mentors')
+            ->assertViewHas('mentors', fn ($mentors) => $mentors->total() === 10 && $mentors->count() === 1);
+    }
+
+    public function test_mentor_search_can_be_reset_when_no_mentors_match(): void
+    {
+        $student = User::factory()->mahasiswa()->create();
+        $mentor = $this->mentor();
+        $mentor->alumni->alumniProfile()->updateOrCreate([], ['job_title' => 'Data Analyst']);
+        $hub = route('mentoring.index');
+
+        $response = $this->actingAs($student)->get(route('mentoring.index', [
+            'q' => 'Kata kunci tanpa hasil',
+            'job' => 'Data Analyst',
+        ]))->assertOk()->assertSee('Mentor tidak ditemukan')->assertDontSee($mentor->alumni->name);
+
+        $html = new \DOMDocument;
+        $html->loadHTML($response->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING);
+        $reset = (new \DOMXPath($html))->query('//a[normalize-space(.) = "Reset filter"]')->item(0);
+        $this->assertSame($hub, $reset?->getAttribute('href'));
+
+        $this->get($hub)->assertOk()->assertDontSee('Reset filter')->assertSee($mentor->alumni->name)
+            ->assertSee(route('mentoring.create', $mentor));
+    }
+
+    public function test_industry_experience_and_availability_combine_with_search_and_paginate(): void
+    {
+        $student = User::factory()->mahasiswa()->create();
+        $matching = ['industry' => 'Teknologi', 'experience_years' => 5, 'is_available' => true];
+        for ($index = 0; $index < 10; $index++) {
+            $this->mentor()->update($matching);
+        }
+
+        $this->mentor()->update(['industry' => 'Keuangan'] + $matching);
+        $this->mentor()->update(['experience_years' => 4] + $matching);
+        $unavailable = $this->mentor();
+        $unavailable->update(['is_available' => false] + $matching);
+        $this->mentor('Akuntansi')->update($matching);
+        $legacy = $this->mentor();
+        $filters = ['q' => 'Analisis Data', 'industry' => 'Teknologi', 'experience' => '5', 'availability' => '1'];
+        $pageTwo = route('mentoring.index', $filters + ['page' => 2]);
+
+        $this->actingAs($student)->get(route('mentoring.index', $filters))->assertOk()
+            ->assertSee('Reset filter')->assertSee($pageTwo)->assertDontSee($legacy->alumni->name)
+            ->assertViewHas('mentors', fn ($mentors) => $mentors->total() === 10 && $mentors->count() === 9);
+        $this->get($pageTwo)->assertOk()
+            ->assertViewHas('mentors', fn ($mentors) => $mentors->total() === 10 && $mentors->count() === 1);
+        $this->get(route('mentoring.index', ['availability' => '0']))->assertOk()
+            ->assertSee($unavailable->alumni->name)->assertDontSee($legacy->alumni->name)
+            ->assertViewHas('mentors', fn ($mentors) => $mentors->total() === 1);
+        $this->get(route('mentoring.index'))->assertOk()
+            ->assertSee($legacy->alumni->name)->assertViewHas('mentors', fn ($mentors) => $mentors->total() === 15);
+    }
+
+    public function test_registered_alumni_manages_filter_data_from_own_mentor_profile(): void
+    {
+        $email = 'mentor-filter@example.test';
+        $this->post(route('register.store'), [
+            'role' => 'alumni',
+            'name' => 'Mentor Filter Uji',
+            'email' => $email,
+            'password' => 'MentorFilter123!',
+            'password_confirmation' => 'MentorFilter123!',
+            'graduation_year' => 2022,
+        ])->assertRedirect(route('login', ['role' => 'alumni']));
+
+        $alumni = User::where('email', $email)->sole();
+        $student = User::factory()->mahasiswa()->create();
+        $hub = route('mentoring.index');
+        $profile = route('mentor-profile.update');
+        $this->actingAs($student)->get($hub)->assertOk()->assertDontSee($alumni->name);
+        $this->put($profile, ['expertise' => 'Analisis Data'])->assertForbidden();
+
+        $details = ['expertise' => 'Analisis Data', 'industry' => 'Teknologi', 'experience_years' => 3, 'is_available' => '0'];
+        $this->actingAs($alumni)->put($profile, $details)->assertRedirect($hub);
+        $this->assertDatabaseHas('mentor_profiles', [
+            'alumni_id' => $alumni->id, 'industry' => 'Teknologi', 'experience_years' => 3, 'is_available' => false,
+        ]);
+        $this->put($profile, ['experience_years' => -1, 'is_available' => 'unknown'] + $details)
+            ->assertSessionHasErrors(['experience_years', 'is_available']);
+
+        $this->actingAs($student)->get(route('mentoring.index', [
+            'industry' => 'Teknologi', 'experience' => '3', 'availability' => '0',
+        ]))->assertOk()->assertSee($alumni->name)->assertSee(route('mentoring.create', $alumni->mentorProfile));
+
+        $this->actingAs($alumni)->put($profile, [
+            'expertise' => 'Analisis Data', 'industry' => '', 'experience_years' => '', 'is_available' => '',
+        ])->assertRedirect($hub);
+        $this->assertDatabaseHas('mentor_profiles', [
+            'alumni_id' => $alumni->id, 'industry' => null, 'experience_years' => null, 'is_available' => null,
+        ]);
+    }
+
+    public function test_stored_cv_is_reopened_and_selected_when_validation_fails(): void
+    {
+        $student = User::factory()->mahasiswa()->create();
+        $document = $this->existingDocument($student);
+        $mentor = $this->mentor();
+        $form = route('mentoring.create', $mentor);
+
+        $this->actingAs($student)->from($form)->post(route('mentoring.store', $mentor), $this->application([
+            'cv_id' => $document->id,
+            'topic' => '',
+        ]))->assertRedirect($form)->assertSessionHasErrors('topic')->assertSessionHasInput('cv_id', $document->id);
+
+        $response = $this->withCookie(config('session.cookie'), session()->getId())->get($form)->assertOk();
+        $html = new \DOMDocument;
+        $html->loadHTML($response->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING);
+        $options = new \DOMXPath($html);
+        $this->assertSame(1, $options->query('//details[@id="stored-cv-options" and @open]')->length);
+        $this->assertSame(1, $options->query('//select[@id="cv_id"]/option[@selected and @value="'.$document->id.'"]')->length);
+        $this->assertDatabaseCount('mentoring_requests', 0);
     }
 
     public function test_booking_requires_a_student_account(): void
@@ -89,7 +225,9 @@ class MentoringTest extends TestCase
         $student = User::factory()->mahasiswa()->create();
         $mentor = $this->mentor();
 
-        $this->actingAs($student)->post(route('mentoring.store', $mentor), $this->application())
+        $this->actingAs($student)->get(route('mentoring.create', $mentor))->assertOk()
+            ->assertDontSee('Gunakan CV yang sudah tersimpan');
+        $this->post(route('mentoring.store', $mentor), $this->application())
             ->assertSessionHasNoErrors();
 
         $this->assertDatabaseHas('mentoring_requests', [
