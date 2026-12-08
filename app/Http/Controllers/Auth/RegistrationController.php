@@ -61,6 +61,11 @@ class RegistrationController extends Controller
             return $user;
         });
 
+        if (! $isMahasiswa) {
+            return redirect()->route('login', ['role' => User::ROLE_ALUMNI])
+            ->with('status', 'Registrasi berhasil. Silakan masuk dengan akun alumni Anda.');
+        }
+
         Auth::login($user);
         $request->session()->regenerate();
 

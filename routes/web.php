@@ -35,7 +35,7 @@ Route::middleware('guest')->group(function () {
 
 // ---------- Sudah login ----------
 Route::middleware('auth')->group(function () {
-    Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
+    Route::post('/logout', [AccountController::class, 'logout'])->name('logout');
 
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
     Route::get('/foto/{user}', [PhotoController::class, 'show'])->name('photos.show');
