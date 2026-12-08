@@ -11,7 +11,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
-class class LamaranController extends Controller
+class LamaranController extends Controller
 {
     /** SD Apply Job Referral: buka form apply. */
     public function create(Request $request, JobReferral $job): View|RedirectResponse
