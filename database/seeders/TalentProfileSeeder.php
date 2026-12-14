@@ -17,6 +17,7 @@ class TalentProfileSeeder extends Seeder
             ['user_id' => $student1->id],
             [
                 'headline' => 'Mahasiswa Sistem Informasi',
+                'expertise' => 'Data Science',
                 'bio' => 'Tertarik pada pengembangan sistem informasi dan analisis data.',
                 'skills' => 'SQL, Excel, UI Design',
                 'experience' => 'Asisten praktikum Basis Data (2025).',
@@ -30,6 +31,7 @@ class TalentProfileSeeder extends Seeder
             ['user_id' => $student2->id],
             [
                 'headline' => 'Mahasiswa Sistem Informasi',
+                'expertise' => 'Engineering',
                 'bio' => 'Memiliki minat pada pengembangan web dan manajemen proyek.',
                 'skills' => 'Laravel, PHP, Project Management',
                 'experience' => 'Panitia divisi IT acara kampus (2025).',

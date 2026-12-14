@@ -14,6 +14,9 @@
                     <x-avatar :user="$alumnus" size="size-32" text="text-4xl" class="mx-auto border-4 border-white" />
                     <h1 class="mt-4 text-2xl font-semibold text-ink">{{ $alumnus->name }}</h1>
                     <p class="mt-1">{{ $alumnus->headline() ?: 'Alumni Sistem Informasi' }}</p>
+                    @if ($profile?->location)
+                        <p class="mt-2 flex items-center justify-center gap-1 text-sm text-[#6E797F]"><x-icon name="map-pin" class="size-4" /> {{ $profile->location }}</p>
+                    @endif
 
                     @if (auth()->user()->isMahasiswa())
                         <div class="mt-6 flex gap-3">
@@ -38,13 +41,28 @@
             <section class="rounded-xl border border-line bg-white p-6">
                 <p class="text-sm font-semibold tracking-wide">CONTACT INFO</p>
                 <dl class="mt-4 space-y-4">
-                    <div>
-                        <dt class="text-sm text-[#6E797F]">Email</dt>
-                        <dd><a href="mailto:{{ $alumnus->email }}" class="text-primary-dark hover:underline">{{ $alumnus->email }}</a></dd>
+                    <div class="flex gap-3">
+                        <x-icon name="mail" class="mt-0.5 size-5 shrink-0 text-[#6E797F]" />
+                        <div class="min-w-0">
+                            <dt class="text-sm text-[#6E797F]">Email</dt>
+                            <dd><a href="mailto:{{ $alumnus->email }}" class="break-all text-primary-dark hover:underline">{{ $alumnus->email }}</a></dd>
+                        </div>
                     </div>
-                    <div>
-                        <dt class="text-sm text-[#6E797F]">Class of</dt>
-                        <dd class="text-ink">{{ $profile?->graduation_year ?: '-' }}</dd>
+                    @if ($profile?->linkedin_url)
+                        <div class="flex gap-3">
+                            <x-icon name="link" class="mt-0.5 size-5 shrink-0 text-[#6E797F]" />
+                            <div class="min-w-0">
+                                <dt class="text-sm text-[#6E797F]">LinkedIn</dt>
+                                <dd><a href="{{ $profile->linkedin_url }}" target="_blank" rel="noopener noreferrer" class="break-all text-primary-dark hover:underline">{{ preg_replace('#^https?://(www\.)?#i', '', $profile->linkedin_url) }}</a></dd>
+                            </div>
+                        </div>
+                    @endif
+                    <div class="flex gap-3">
+                        <x-icon name="academic" class="mt-0.5 size-5 shrink-0 text-[#6E797F]" />
+                        <div>
+                            <dt class="text-sm text-[#6E797F]">Class of</dt>
+                            <dd class="text-ink">{{ $profile?->graduation_year ?: '-' }}</dd>
+                        </div>
                     </div>
                 </dl>
             </section>
@@ -59,15 +77,32 @@
             <section class="rounded-xl border border-line bg-white p-6 md:p-8">
                 <h2 class="flex items-center gap-2 text-2xl font-semibold text-ink"><x-icon name="briefcase" /> Experience</h2>
                 @if ($profile?->job_title || $profile?->company)
-                    <div class="mt-6 border-l-2 border-primary-dark pl-4">
+                    <div class="relative mt-6 border-l-2 border-line pl-6">
+                        <span class="absolute top-1.5 -left-[7px] size-3 rounded-full bg-primary-dark"></span>
                         <p class="font-bold text-ink">{{ $profile->job_title ?: 'Profesional' }}</p>
                         <p class="text-primary-dark">{{ $profile->company ?: '-' }}</p>
-                        <p class="text-sm text-[#6E797F]">Posisi saat ini</p>
+                        <p class="text-sm text-[#6E797F]">Posisi saat ini{{ $profile->industry ? ' • '.$profile->industry : '' }}</p>
                     </div>
                 @else
                     <p class="mt-4">Belum ada informasi pekerjaan.</p>
                 @endif
             </section>
+
+            @if ($profile?->major || $profile?->graduation_year)
+                <section class="rounded-xl border border-line bg-white p-6 md:p-8">
+                    <h2 class="flex items-center gap-2 text-2xl font-semibold text-ink"><x-icon name="academic" /> Education</h2>
+                    <div class="mt-6 flex gap-4">
+                        <span class="flex size-12 shrink-0 items-center justify-center rounded-lg bg-primary-dark/10 text-primary-dark"><x-icon name="academic" /></span>
+                        <div>
+                            <p class="font-bold text-ink">Institut Teknologi Sepuluh Nopember</p>
+                            <p>{{ $profile->major ?: 'Sistem Informasi' }}</p>
+                            @if ($profile->graduation_year)
+                                <p class="text-sm text-[#6E797F]">Lulus {{ $profile->graduation_year }}</p>
+                            @endif
+                        </div>
+                    </div>
+                </section>
+            @endif
 
             @if ($alumnus->mentorProfile)
                 <section class="rounded-xl border border-line bg-white p-6 md:p-8">

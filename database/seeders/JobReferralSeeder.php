@@ -20,8 +20,11 @@ class JobReferralSeeder extends Seeder
             [
                 'company'              => 'PT Contoh Data Nusantara',
                 'location'             => 'Jakarta (Hybrid)',
+                'job_type'             => 'Internship',
                 'description'          => 'Magang 3 bulan: membersihkan data, membuat dashboard, dan laporan mingguan.',
+                'responsibilities'     => "Membersihkan dan merapikan data\nMembuat dashboard\nMenyusun laporan mingguan",
                 'requirements'         => 'Mahasiswa aktif semester 5+, menguasai SQL dan Excel.',
+                'benefits'             => json_encode(['Bekerja Remote / Hybrid', 'Tunjangan Peralatan Kerja']),
                 'application_deadline' => '2026-12-31 23:59:00',
                 'status'               => 'open',
                 'created_at'           => now(),
