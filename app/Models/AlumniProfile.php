@@ -7,7 +7,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class AlumniProfile extends Model
 {
-    protected $fillable = ['user_id', 'graduation_year', 'company', 'job_title', 'bio'];
+    /** Pilihan industri tetap, dipakai di Account Settings dan filter Direktori. */
+    public const INDUSTRIES = ['Technology', 'Finance', 'Healthcare', 'Education', 'Consulting', 'Other'];
+
+    protected $fillable = ['user_id', 'graduation_year', 'major', 'company', 'job_title', 'location', 'linkedin_url', 'industry', 'bio'];
 
     public function user(): BelongsTo
     {

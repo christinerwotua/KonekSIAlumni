@@ -8,14 +8,18 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class JobReferral extends Model
 {
+    public const TYPES = ['Full-time', 'Part-time', 'Internship', 'Contract'];
+
+    public const BENEFITS = ['Asuransi Kesehatan', 'Bekerja Remote / Hybrid', 'Cuti Tahunan Berbayar', 'Tunjangan Peralatan Kerja'];
+
     protected $fillable = [
-        'alumni_id', 'title', 'company', 'location', 'description',
-        'requirements', 'application_deadline', 'status',
+        'alumni_id', 'title', 'company', 'location', 'job_type', 'description', 'responsibilities',
+        'requirements', 'benefits', 'application_deadline', 'status',
     ];
 
     protected function casts(): array
     {
-        return ['application_deadline' => 'datetime'];
+        return ['application_deadline' => 'datetime', 'benefits' => 'array'];
     }
 
     public function alumni(): BelongsTo
@@ -42,9 +46,26 @@ class JobReferral extends Model
     /** Persyaratan ditulis satu per baris, ditampilkan sebagai daftar. */
     public function requirementList(): array
     {
+        return $this->lines($this->requirements);
+    }
+
+    /** Tanggung jawab utama, juga satu per baris. */
+    public function responsibilityList(): array
+    {
+        return $this->lines($this->responsibilities);
+    }
+
+    /** Keuntungan terpilih; nilai di luar daftar baku (data lama/rusak) diabaikan. */
+    public function benefitList(): array
+    {
+        return array_values(array_intersect(self::BENEFITS, (array) $this->benefits));
+    }
+
+    private function lines(?string $text): array
+    {
         return array_values(array_filter(array_map(
             fn ($line) => trim(ltrim(trim($line), '-•*')),
-            preg_split('/\r\n|\r|\n/', (string) $this->requirements)
+            preg_split('/\r\n|\r|\n/', (string) $text)
         )));
     }
 }

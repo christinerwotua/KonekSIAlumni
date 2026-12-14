@@ -1,5 +1,5 @@
 @php
-    $icons = ['job_referral' => 'briefcase', 'mentoring' => 'chat', 'connection' => 'user-plus'];
+    $icons = ['job_referral' => 'briefcase', 'mentoring' => 'academic', 'connection' => 'user-plus'];
 @endphp
 
 <x-layouts.app title="Notifikasi">
@@ -26,8 +26,11 @@
                     'bg-[#BEE9FF]/60 hover:bg-[#BEE9FF]' => ! $notification->is_read,
                     'hover:bg-surface' => $notification->is_read,
                 ])>
-                    <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-white text-primary-dark ring-1 ring-line">
+                    <span class="relative flex size-10 shrink-0 items-center justify-center rounded-full bg-white text-primary-dark ring-1 ring-line">
                         <x-icon :name="$icons[$notification->type] ?? 'bell'" />
+                        @unless ($notification->is_read)
+                            <span class="absolute -top-0.5 -right-0.5 size-2.5 rounded-full border border-white bg-red-600" title="Belum dibaca"></span>
+                        @endunless
                     </span>
                     <div class="min-w-0 flex-1">
                         <div class="flex items-start justify-between gap-3">
@@ -39,6 +42,6 @@
                 </a>
             @endforeach
         </div>
-        <div class="mt-6">{{ $notifications->links() }}</div>
+        <div class="mt-6">{{ $notifications->links('partials.pagination') }}</div>
     @endif
 </x-layouts.app>

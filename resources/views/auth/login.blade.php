@@ -14,8 +14,8 @@
                 @csrf
                 <input type="hidden" name="role" value="{{ $role }}">
 
-                <x-input name="email" type="email" label="Email" placeholder="Masukkan email Anda" autocomplete="email" required autofocus />
-                <x-input name="password" type="password" label="Password" placeholder="Masukkan password" autocomplete="current-password" required />
+                <x-input name="email" type="email" label="Email" icon="user" placeholder="Masukkan email Anda" autocomplete="email" required autofocus />
+                <x-input name="password" type="password" label="Password" icon="lock" :reveal="true" placeholder="Masukkan password" autocomplete="current-password" required />
 
                 <label class="flex items-center gap-2 text-sm">
                     <input type="checkbox" name="remember" value="1" class="size-4 rounded border-line text-primary-dark">
