@@ -41,7 +41,31 @@ class RegistrationController extends Controller
             'graduation_year' => 'tahun lulus',
         ]);
 
-        $user = DB::transaction(function () use ($data, $isMahasiswa) {
+        // ---------- Registrasi Alumni ----------
+        // Christine Rotua Deborah Hutabarat
+        // UC 5.21 - Registrasi Akun Alumni
+        // SD 5.21.2
+
+        if (! $isMahasiswa) {
+            // 4.1. Registrasi data alumni yang telah divalidasi
+
+            // 4.1.1. buatAkun() - Memanggil model User
+            // untuk menyimpan data akun alumni
+            User::buatAkun($data);
+
+            // 4.2. Registrasi berhasil
+            // 4.3. Tampilkan halaman login alumni
+            return redirect()->route('login', [
+                'role' => User::ROLE_ALUMNI,
+            ])->with(
+                'status',
+                'Registrasi berhasil. Silakan masuk dengan akun alumni Anda.'
+            );
+        }
+
+        // ---------- Registrasi Mahasiswa ----------
+
+        $user = DB::transaction(function () use ($data) {
             $user = User::create([
                 'name' => $data['name'],
                 'email' => $data['email'],
@@ -49,26 +73,18 @@ class RegistrationController extends Controller
                 'role' => $data['role'],
             ]);
 
-            if ($isMahasiswa) {
-                $user->mahasiswaProfile()->create([
-                    'nim' => $data['nim'],
-                    'study_program' => $data['study_program'],
-                ]);
-            } else {
-                $user->alumniProfile()->create(['graduation_year' => $data['graduation_year']]);
-            }
+            $user->mahasiswaProfile()->create([
+                'nim' => $data['nim'],
+                'study_program' => $data['study_program'],
+            ]);
 
             return $user;
         });
 
-        if (! $isMahasiswa) {
-            return redirect()->route('login', ['role' => User::ROLE_ALUMNI])
-            ->with('status', 'Registrasi berhasil. Silakan masuk dengan akun alumni Anda.');
-        }
-
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->route('dashboard')->with('status', 'Akun berhasil dibuat. Selamat datang di KonekSI!');
+        return redirect()->route('dashboard')
+            ->with('status', 'Akun berhasil dibuat. Selamat datang di KonekSI!');
     }
 }

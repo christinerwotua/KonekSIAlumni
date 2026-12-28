@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Support\Facades\DB;
 
 class User extends Authenticatable
 {
@@ -40,6 +41,43 @@ class User extends Authenticatable
         return $this->role === self::ROLE_ALUMNI;
     }
 
+    // ---------- Registrasi ----------
+
+    // Christine Rotua Deborah Hutabarat
+    // UC 5.21 - Registrasi Akun Alumni
+    // SD 5.21.2
+
+    // 4.1.1. buatAkun() - Menyimpan data akun alumni
+    public static function buatAkun(array $data): self
+    {
+        return DB::transaction(function () use ($data) {
+            $user = self::create([
+                'name' => $data['name'],
+                'email' => $data['email'],
+                'password' => $data['password'],
+                'role' => self::ROLE_ALUMNI,
+            ]);
+
+            $user->alumniProfile()->create([
+                'graduation_year' => $data['graduation_year'],
+            ]);
+
+            return $user;
+        });
+    }
+
+    // ---------- Login Alumni ----------
+
+    // Christine Rotua Deborah Hutabarat
+    // UC 5.22 - Login Alumni
+    // SD 5.22.2
+
+    // 4.1.1. findByEmail() - Mencari data akun berdasarkan email
+    public static function findByEmail(string $email): ?self
+    {
+        return self::where('email', $email)->first();
+    }
+
     // ---------- Profil ----------
 
     public function mahasiswaProfile(): HasOne
@@ -62,7 +100,47 @@ class User extends Authenticatable
         return $this->hasOne(MentorProfile::class, 'alumni_id');
     }
 
+    // ---------- Account Setting Alumni ----------
+
+    // Christine Rotua Deborah Hutabarat
+    // UC 5.23 - Account Setting Alumni
+    // SD 5.23.2
+
+    // 4.1.1. updateDataAkun() - Memperbarui data akun alumni
+    public function updateDataAkun(array $data): void
+    {
+        $this->fill([
+            'name' => $data['name'],
+            'email' => $data['email'],
+        ])->save();
+
+        $this->alumniProfile()->updateOrCreate([], [
+            'graduation_year' => $data['graduation_year'] ?? null,
+            'major' => $data['major'] ?? null,
+            'company' => $data['company'] ?? null,
+            'job_title' => $data['job_title'] ?? null,
+            'location' => $data['location'] ?? null,
+            'linkedin_url' => $data['linkedin_url'] ?? null,
+            'industry' => $data['industry'] ?? null,
+            'bio' => $data['bio'] ?? null,
+        ]);
+    }
+
     // ---------- Job Referral ----------
+
+    // Christine Rotua Deborah Hutabarat
+    // UC 5.24 - Melihat Profil Pemberi Job Referral
+    // SD 5.24.2
+    // 3.1.1. ambilDataAlumni() - Mengambil data profil alumni
+    // 3.1.2. detailProfilAlumni - Mengembalikan data kepada controller
+    public function ambilDataAlumni(): self
+    {
+        return $this->load([
+            'alumniProfile',
+            'mentorProfile',
+            'jobReferrals' => fn ($q) => $q->latest()->take(5),
+        ]);
+    }
 
     public function jobReferrals(): HasMany
     {
