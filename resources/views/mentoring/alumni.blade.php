@@ -1,10 +1,16 @@
 <x-layouts.app title="Mentoring">
-    <section class="relative overflow-hidden rounded-xl bg-linear-to-r from-[#E5EEFF] to-[#BEE9FF] p-6 md:p-12">
-        <h1 class="max-w-[620px] text-3xl font-bold text-primary-dark md:text-[40px] md:leading-tight">Empower the Next Generation of Alumni</h1>
-        <p class="mt-4 max-w-[620px] text-lg">Bagikan keahlianmu, bimbing mahasiswa melewati masa transisi karir, dan bangun koneksi profesional di jejaring KonekSI.</p>
-        <x-button :href="route('mentor-profile.edit')" variant="dark" class="mt-6 py-3! text-sm">
-            {{ $mentorProfile ? 'Edit Profil Mentor' : 'Apply to be a Mentor' }}
-        </x-button>
+    {{-- Hero alumni: foto kota pudar di sisi kanan (memudar ke kiri), teks di kiri. --}}
+    <section class="relative flex min-h-[400px] items-center overflow-hidden rounded-xl bg-white">
+        <img src="{{ asset('images/mentoring-mentor-hero.webp') }}" alt="" aria-hidden="true"
+            class="pointer-events-none absolute inset-y-0 right-0 hidden h-full w-[45%] object-cover object-left md:block"
+            style="-webkit-mask-image: linear-gradient(to right, transparent, #000 35%); mask-image: linear-gradient(to right, transparent, #000 35%);">
+        <div class="relative px-6 py-12 md:px-8">
+            <h1 class="max-w-[600px] text-4xl leading-tight font-bold text-primary-dark md:text-[40px] md:leading-[48px]">Empower the Next Generation of Alumni</h1>
+            <p class="mt-6 max-w-[620px] text-lg leading-7">Share your expertise, guide students through career transitions, and build lasting professional connections within the KonekSI network.</p>
+            <x-button :href="route('mentor-profile.edit')" variant="dark" class="mt-8 py-3! text-sm">
+                {{ $mentorProfile ? 'Edit Profil Mentor' : 'Apply to be a Mentor' }}
+            </x-button>
+        </div>
     </section>
 
     @if ($mentorProfile)

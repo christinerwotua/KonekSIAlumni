@@ -5,13 +5,18 @@
 
     <div class="grid gap-6 lg:grid-cols-[1fr_347px]">
         <div class="space-y-6">
-            <section class="rounded-xl border border-line bg-white p-6 md:p-8">
-                <div class="flex flex-col gap-6 sm:flex-row">
+            <section class="relative overflow-hidden rounded-xl border border-line bg-white p-6 md:p-8">
+                {{-- Lingkaran dekoratif di pojok kanan atas, sesuai Figma --}}
+                <span class="pointer-events-none absolute -top-16 -right-12 size-48 rounded-full bg-[#E0F4FF]" aria-hidden="true"></span>
+                <div class="relative flex flex-col gap-6 sm:flex-row">
                     <span
                         class="flex size-20 shrink-0 items-center justify-center rounded-lg border border-line bg-surface-2 text-3xl font-bold text-primary-dark">{{ mb_strtoupper(mb_substr($job->company, 0, 1)) }}</span>
                     <div>
                         <div class="flex flex-wrap gap-2">
                             <x-status-chip :status="$job->isOpen() ? 'open' : 'closed'" />
+                            @if ($job->job_type)
+                                <x-chip variant="cyan">{{ $job->job_type }}</x-chip>
+                            @endif
                             @if ($job->isNew())
                                 <x-chip variant="blue">Baru</x-chip>
                             @endif
@@ -33,21 +38,47 @@
             <section class="rounded-xl border border-line bg-white p-6 md:p-8">
                 <h2 class="border-b border-[#E1E3E4] pb-3 text-2xl font-semibold text-ink">Job Description</h2>
                 <p class="mt-4 whitespace-pre-line">{{ $job->description }}</p>
+                @if ($job->responsibilityList())
+                    <p class="mt-6 font-semibold text-ink">Key Responsibilities</p>
+                    <ul class="mt-2 list-disc space-y-2 pl-5">
+                        @foreach ($job->responsibilityList() as $item)
+                            <li>{{ $item }}</li>
+                        @endforeach
+                    </ul>
+                @endif
             </section>
 
-            <section class="rounded-xl border border-line bg-white p-6 md:p-8">
-                <h2 class="flex items-center gap-3 border-b border-[#E1E3E4] pb-3 text-2xl font-semibold text-ink">
-                    <span
-                        class="flex size-10 items-center justify-center rounded-full bg-[#BEE9FF] text-primary-dark"><x-icon
-                            name="check-circle" /></span> Requirements
-                </h2>
-                <ul class="mt-4 space-y-3">
-                    @foreach ($job->requirementList() as $item)
-                        <li class="flex gap-3"><x-icon name="check"
-                                class="mt-0.5 size-5 shrink-0 text-primary-dark" /> {{ $item }}</li>
-                    @endforeach
-                </ul>
-            </section>
+            <div @class(['grid gap-6', 'md:grid-cols-2' => $job->benefitList()])>
+                <section class="rounded-xl border border-line bg-white p-6 md:p-8">
+                    <h2 class="flex items-center gap-3 border-b border-[#E1E3E4] pb-3 text-2xl font-semibold text-ink">
+                        <span
+                            class="flex size-10 items-center justify-center rounded-full bg-[#BEE9FF] text-primary-dark"><x-icon
+                                name="check-circle" /></span> Requirements
+                    </h2>
+                    <ul class="mt-4 space-y-3">
+                        @foreach ($job->requirementList() as $item)
+                            <li class="flex gap-3"><x-icon name="check-circle"
+                                    class="mt-0.5 size-5 shrink-0 text-primary-dark" /> {{ $item }}</li>
+                        @endforeach
+                    </ul>
+                </section>
+
+                @if ($job->benefitList())
+                    <section class="rounded-xl border border-line bg-white p-6 md:p-8">
+                        <h2 class="flex items-center gap-3 border-b border-[#E1E3E4] pb-3 text-2xl font-semibold text-ink">
+                            <span
+                                class="flex size-10 items-center justify-center rounded-full bg-[#BEE9FF] text-primary-dark"><x-icon
+                                    name="briefcase" /></span> Benefits
+                        </h2>
+                        <ul class="mt-4 space-y-3">
+                            @foreach ($job->benefitList() as $item)
+                                <li class="flex gap-3"><x-icon name="check"
+                                        class="mt-0.5 size-5 shrink-0 text-primary-dark" /> {{ $item }}</li>
+                            @endforeach
+                        </ul>
+                    </section>
+                @endif
+            </div>
 
             @if ($isOwner)
                 <section class="rounded-xl border border-line bg-white p-6 md:p-8">
@@ -79,6 +110,11 @@
                                                 class="inline-flex items-center gap-1 font-semibold text-primary-dark hover:underline"><x-icon
                                                     name="download" class="size-4" />
                                                 {{ $application->cv->file_name }}</a>
+                                        @endif
+                                        @if ($application->portfolio_url)
+                                            <a href="{{ $application->portfolio_url }}" target="_blank" rel="noopener noreferrer"
+                                                class="inline-flex items-center gap-1 font-semibold text-primary-dark hover:underline"><x-icon
+                                                    name="link" class="size-4" /> Portofolio</a>
                                         @endif
                                         @if ($application->mahasiswa->talentProfile?->is_visible)
                                             <a href="{{ route('talent.show', $application->mahasiswa->talentProfile) }}"
@@ -167,6 +203,12 @@
                         <dt>Lokasi</dt>
                         <dd class="text-right font-medium text-ink">{{ $job->location }}</dd>
                     </div>
+                    @if ($job->job_type)
+                        <div class="flex justify-between gap-4">
+                            <dt>Tipe Pekerjaan</dt>
+                            <dd class="text-right font-medium text-ink">{{ $job->job_type }}</dd>
+                        </div>
+                    @endif
                     <div class="flex justify-between gap-4">
                         <dt>Status</dt>
                         <dd class="text-right font-medium text-ink">{{ $job->isOpen() ? 'Dibuka' : 'Ditutup' }}</dd>

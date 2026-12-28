@@ -45,21 +45,77 @@
         <x-page-header title="Talent Pool" subtitle="Temukan mahasiswa berbakat sesuai keahlian yang Anda butuhkan." />
     @endif
 
-    <form method="GET" action="{{ route('talent.index') }}" class="relative mt-6">
-        <x-icon name="search" class="absolute top-1/2 left-4 size-5 -translate-y-1/2 text-gray-500" />
-        <input type="search" name="q" value="{{ request('q') }}" placeholder="Cari nama, peran, atau keahlian..."
-            class="w-full rounded-xl border border-line bg-[#F3F4F5] py-3.5 pr-4 pl-12 text-ink placeholder:text-gray-500 focus:border-primary-dark focus:ring-2 focus:ring-primary/20 focus:outline-none md:max-w-md">
-    </form>
+    @php $auto = 'onchange="this.form.requestSubmit()"'; @endphp
 
-    @if ($talents->isEmpty())
-        <x-empty-state class="mt-8" icon="academic" title="Belum ada talent yang tampil"
-            message="Profil muncul di sini setelah mahasiswa mengaktifkan opsi tampil di Talent Pool." />
-    @else
-        <div class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            @foreach ($talents as $talent)
-                @include('talent.partials-card', ['talent' => $talent])
-            @endforeach
+    <div class="mt-6 grid gap-8 lg:grid-cols-[256px_1fr]">
+        {{-- Filter: satu form GET; kotak pencarian ikut lewat atribut form="talent-filters" --}}
+        <aside class="h-fit rounded-xl border border-line bg-white p-6">
+            <form id="talent-filters" method="GET" action="{{ route('talent.index') }}" class="space-y-6">
+                <input type="hidden" name="view" value="{{ $layout }}">
+
+                <fieldset>
+                    <legend class="mb-3 text-sm font-semibold tracking-wide text-ink uppercase">Filter by Batch</legend>
+                    <div class="space-y-2">
+                        @forelse ($batches as $year)
+                            <label class="flex items-center gap-2 text-sm">
+                                <input type="checkbox" name="batch[]" value="{{ $year }}" @checked(in_array($year, $selectedBatches, true))
+                                    class="size-4 rounded border-line text-primary-dark focus:ring-primary/30" {!! $auto !!}>
+                                Class of {{ $year }}
+                            </label>
+                        @empty
+                            <p class="text-sm">Belum ada data angkatan.</p>
+                        @endforelse
+                    </div>
+                </fieldset>
+
+                <fieldset>
+                    <legend class="mb-3 text-sm font-semibold tracking-wide text-ink uppercase">Expertise</legend>
+                    <div class="space-y-2">
+                        @foreach ($expertiseOptions as $option)
+                            <label class="flex items-center gap-2 text-sm">
+                                <input type="checkbox" name="expertise[]" value="{{ $option }}" @checked(in_array($option, $selectedExpertise, true))
+                                    class="size-4 rounded border-line text-primary-dark focus:ring-primary/30" {!! $auto !!}>
+                                {{ $option }}
+                            </label>
+                        @endforeach
+                    </div>
+                </fieldset>
+
+                <noscript><x-button type="submit" class="w-full py-2.5! text-sm">Terapkan</x-button></noscript>
+
+                <a href="{{ route('talent.index', ['view' => $layout]) }}" class="block rounded-lg border border-primary-dark py-2.5 text-center text-sm font-semibold text-primary-dark hover:bg-primary-dark/5">Reset All Filters</a>
+            </form>
+        </aside>
+
+        <div class="min-w-0">
+            <div class="flex items-center justify-between gap-4">
+                <div class="relative w-full md:max-w-md">
+                    <x-icon name="search" class="absolute top-1/2 left-4 size-5 -translate-y-1/2 text-gray-500" />
+                    <input type="search" name="q" form="talent-filters" value="{{ request('q') }}" placeholder="Search by name, role or skill..." aria-label="Cari talent"
+                        class="w-full rounded-xl border border-line bg-[#F3F4F5] py-3.5 pr-4 pl-12 text-ink placeholder:text-gray-500 focus:border-primary-dark focus:ring-2 focus:ring-primary/20 focus:outline-none">
+                </div>
+
+                <div class="flex shrink-0 gap-1 rounded-lg bg-[#F3F4F5] p-1" role="group" aria-label="Tampilan">
+                    @foreach (['grid' => 'Grid', 'list' => 'List'] as $mode => $label)
+                        <a href="{{ request()->fullUrlWithQuery(['view' => $mode, 'page' => null]) }}" aria-label="Tampilan {{ $label }}" aria-pressed="{{ $layout === $mode ? 'true' : 'false' }}"
+                            @class(['rounded-md p-2', 'bg-white text-primary-dark shadow-sm' => $layout === $mode, 'text-muted hover:text-primary-dark' => $layout !== $mode])>
+                            <x-icon :name="$mode" class="size-5" />
+                        </a>
+                    @endforeach
+                </div>
+            </div>
+
+            @if ($talents->isEmpty())
+                <x-empty-state class="mt-8" icon="academic" title="Belum ada talent yang tampil"
+                    message="Profil muncul di sini setelah mahasiswa mengaktifkan opsi tampil di Talent Pool, atau coba ubah filter." />
+            @else
+                <div @class(['mt-8 grid gap-6', 'sm:grid-cols-2 xl:grid-cols-3' => $layout === 'grid'])>
+                    @foreach ($talents as $talent)
+                        @include('talent.partials-card', ['talent' => $talent, 'layout' => $layout])
+                    @endforeach
+                </div>
+                <div class="mt-8">{{ $talents->links('partials.pagination') }}</div>
+            @endif
         </div>
-        <div class="mt-8">{{ $talents->links() }}</div>
-    @endif
+    </div>
 </x-layouts.app>

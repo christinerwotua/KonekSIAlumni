@@ -13,12 +13,35 @@ class TalentPoolController extends Controller
     {
         $user = $request->user();
         $search = trim((string) $request->query('q'));
+        $layout = $request->query('view') === 'list' ? 'list' : 'grid';
 
-        $talents = TalentProfile::query()
-            ->with(['user.mahasiswaProfile'])
-            // Hanya tampilkan profil yang visibilitasnya aktif, dan kecualikan profil mahasiswa sendiri dari daftar.
+        // Daftar dasar: hanya profil yang visibilitasnya aktif, tanpa profil mahasiswa sendiri.
+        $visible = fn () => TalentProfile::query()
             ->where('is_visible', true)
-            ->when($user->isMahasiswa(), fn ($q) => $q->where('user_id', '!=', $user->id))
+            ->when($user->isMahasiswa(), fn ($q) => $q->where('user_id', '!=', $user->id));
+
+        // Pilihan angkatan dibaca dari NIM talent yang tampil; hanya nilai yang ada yang jadi opsi.
+        $batches = $visible()->with('user.mahasiswaProfile')->get()
+            ->map(fn ($t) => $t->user->mahasiswaProfile?->batchYear())
+            ->filter()->unique()->sortDesc()->values();
+
+        $selectedBatches = array_values(array_intersect(
+            array_map('intval', array_filter((array) $request->query('batch'), 'is_scalar')),
+            $batches->all(),
+        ));
+        $selectedExpertise = array_values(array_intersect(
+            array_filter((array) $request->query('expertise'), 'is_string'),
+            TalentProfile::EXPERTISE,
+        ));
+
+        $talents = $visible()
+            ->with(['user.mahasiswaProfile'])
+            ->when($selectedBatches !== [], function ($q) use ($selectedBatches) {
+                $yy = array_map(fn ($year) => sprintf('%02d', $year % 100), $selectedBatches);
+                $q->whereHas('user.mahasiswaProfile', fn ($p) => $p
+                    ->whereRaw('SUBSTR(nim, 5, 2) IN ('.implode(',', array_fill(0, count($yy), '?')).')', $yy));
+            })
+            ->when($selectedExpertise !== [], fn ($q) => $q->whereIn('expertise', $selectedExpertise))
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($q) use ($search) {
                     $q->where('headline', 'like', "%{$search}%")
@@ -32,6 +55,11 @@ class TalentPoolController extends Controller
 
         return view('talent.index', [
             'talents' => $talents,
+            'layout' => $layout,
+            'batches' => $batches,
+            'selectedBatches' => $selectedBatches,
+            'expertiseOptions' => TalentProfile::EXPERTISE,
+            'selectedExpertise' => $selectedExpertise,
             'myProfile' => $user->isMahasiswa() ? $user->talentProfile : null,
         ]);
     }

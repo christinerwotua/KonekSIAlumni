@@ -10,6 +10,11 @@
         ['label' => 'Mentoring', 'route' => 'mentoring.index', 'active' => ['mentoring.*', 'mentor-profile.*'], 'icon' => 'chat'],
     ];
     $unread = $user ? $user->inbox()->where('is_read', false)->count() : 0;
+    // Detail notifikasi mentoring termasuk bagian Mentoring, jadi menunya ikut menyala (sesuai Figma).
+    $onMentoringNotification = request()->routeIs('notifications.show')
+        && request()->route('notification')?->type === 'mentoring';
+    $isActive = fn (array $item) => request()->routeIs(...(array) $item['active'])
+        || ($item['route'] === 'mentoring.index' && $onMentoringNotification);
 @endphp
 
 <!DOCTYPE html>
@@ -26,7 +31,7 @@
             <div class="hidden items-center gap-8 md:flex">
                 {{-- TASK 16 | SD 5.16.2 | 1 dan 1.1 — Menu Mentoring pada $menu membuka mentoring.index. --}}
                 @foreach ($menu as $item)
-                    @php $active = request()->routeIs(...(array) $item['active']); @endphp
+                    @php $active = $isActive($item); @endphp
                     <a href="{{ route($item['route']) }}" @class([
                         'border-b-2 pb-1 text-base font-bold transition',
                         'border-primary-dark text-primary-dark' => $active,
@@ -71,7 +76,7 @@
     {{-- Navigasi bawah untuk HP (tampilan aplikasi PWA) --}}
     <nav class="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
         @foreach ($menu as $item)
-            @php $active = request()->routeIs(...(array) $item['active']); @endphp
+            @php $active = $isActive($item); @endphp
             <a href="{{ route($item['route']) }}" @class([
                 'flex flex-col items-center gap-1 py-2.5 text-[11px] font-semibold',
                 'text-primary-dark' => $active,

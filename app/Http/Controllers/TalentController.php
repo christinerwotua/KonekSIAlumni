@@ -6,6 +6,7 @@ use App\Models\TalentDocument;
 use App\Models\TalentProfile;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class TalentController extends Controller
@@ -19,6 +20,7 @@ class TalentController extends Controller
             'profile' => $profile,
             'user' => $request->user()->load('mahasiswaProfile'),
             'documentTypes' => TalentDocument::TYPES,
+            'expertiseOptions' => array_combine(TalentProfile::EXPERTISE, TalentProfile::EXPERTISE),
         ]);
     }
 
@@ -27,21 +29,29 @@ class TalentController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'headline' => ['nullable', 'string', 'max:255'],
+            'expertise' => ['nullable', 'string', Rule::in(TalentProfile::EXPERTISE)],
+            'phone' => ['nullable', 'string', 'max:30', 'regex:/^\+?[0-9][0-9\s\-().]{5,}$/'],
+            // Hanya http/https: nilainya dirender sebagai tautan di profil yang dilihat alumni.
+            'linkedin_url' => ['nullable', 'url:http,https', 'max:255'],
             'skills' => ['nullable', 'string', 'max:1000'],
             'bio' => ['nullable', 'string', 'max:3000'],
             'experience' => ['nullable', 'string', 'max:3000'],
-        ], [], ['headline' => 'peran saat ini', 'skills' => 'keahlian', 'bio' => 'ringkasan profesional', 'experience' => 'pengalaman']);
+        ], [], ['headline' => 'peran saat ini', 'expertise' => 'bidang keahlian', 'phone' => 'nomor telepon', 'linkedin_url' => 'link LinkedIn', 'skills' => 'keahlian', 'bio' => 'ringkasan profesional', 'experience' => 'pengalaman']);
 
         $user = $request->user();
         $user->update(['name' => $data['name']]);
 
         $user->talentProfile()->updateOrCreate([], [
             'headline' => $data['headline'] ?? null,
+            'expertise' => $data['expertise'] ?? null,
+            'phone' => $data['phone'] ?? null,
+            'linkedin_url' => $data['linkedin_url'] ?? null,
             'skills' => $data['skills'] ?? null,
             'bio' => $data['bio'] ?? null,
             'experience' => $data['experience'] ?? null,
             // Checkbox yang tidak dicentang tidak dikirim browser, sehingga boolean() memastikan nilainya tersimpan false (0).
             'is_visible' => $request->boolean('is_visible'),
+            'open_to_hire' => $request->boolean('open_to_hire'),
         ]);
 
         return redirect()->route('talent.index')->with('status', 'Profil talent berhasil disimpan.');

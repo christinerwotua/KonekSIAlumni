@@ -9,7 +9,7 @@ class JobApplication extends Model
 {
     public const STATUS_LABELS = ['pending' => 'Menunggu', 'accepted' => 'Diterima', 'rejected' => 'Ditolak'];
 
-    protected $fillable = ['job_referral_id', 'mahasiswa_id', 'cv_id', 'message', 'status'];
+    protected $fillable = ['job_referral_id', 'mahasiswa_id', 'cv_id', 'portfolio_url', 'message', 'status'];
 
     public function jobReferral(): BelongsTo
     {

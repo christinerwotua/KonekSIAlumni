@@ -1,6 +1,4 @@
 <x-layouts.app title="Apply Job Referral">
-    <x-back-link :href="route('jobs.show', $job)">Kembali ke detail lowongan</x-back-link>
-
     <div class="mx-auto max-w-[672px] rounded-xl border border-line bg-white p-6 shadow-sm md:p-10">
         <h1 class="text-2xl font-semibold text-ink md:text-[32px]">Apply for Job Referral</h1>
         <p class="mt-2">{{ $job->title }} at {{ $job->company }}</p>
@@ -10,12 +8,13 @@
             <div>
                 <p class="mb-1.5 text-sm font-semibold text-ink">Resume / CV *</p>
                 @if ($documents->isEmpty())
-                    <div class="rounded-lg border border-dashed border-line bg-surface p-6 text-center">
-                        <x-icon name="upload" class="mx-auto size-6 text-primary-dark" />
-                        <p class="mt-2 text-sm">Anda belum mengunggah dokumen.</p>
-                        <a href="{{ route('talent.edit') }}"
-                            class="mt-1 inline-block text-sm font-semibold text-primary-dark hover:underline">Unggah CV
-                            di Profil Talent</a>
+                    <div class="rounded-lg border-2 border-dashed border-line bg-surface p-8 text-center">
+                        <x-icon name="upload" class="mx-auto size-8 text-muted" />
+                        <p class="mt-3 text-sm">
+                            <a href="{{ route('talent.edit') }}" class="font-semibold text-primary-dark hover:underline">Upload a file</a>
+                            di Profil Talent
+                        </p>
+                        <p class="mt-1 text-xs">PDF, DOC, DOCX up to 10MB</p>
                     </div>
                     @error('cv_id')
                         <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
@@ -43,13 +42,16 @@
                 @endif
             </div>
 
-            <x-textarea name="message" label="Kenapa Anda melamar referral ini? *" rows="5"
-                placeholder="Jelaskan singkat kenapa Anda cocok dan hubungan Anda dengan pemberi referral..."
+            <x-input name="portfolio_url" type="url" label="Portfolio Link (Optional)" icon="link"
+                placeholder="https://yourportfolio.com" />
+
+            <x-textarea name="message" label="Why are you applying for this referral? *" rows="5"
+                placeholder="Briefly explain why you are a good fit and your connection to the referrer..."
                 required />
 
             <div class="flex justify-end gap-3 border-t border-line pt-6">
                 <x-button :href="route('jobs.show', $job)" variant="ghost" class="py-2.5! text-sm">Cancel</x-button>
-                <x-button type="submit" variant="dark" class="py-2.5! text-sm">Lanjut</x-button>
+                <x-button type="submit" variant="dark" class="py-2.5! text-sm">Submit Application</x-button>
             </div>
         </form>
     </div>

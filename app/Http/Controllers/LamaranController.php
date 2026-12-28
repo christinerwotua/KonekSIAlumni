@@ -107,8 +107,10 @@ class LamaranController extends Controller
 
         return $request->validate([
             'cv_id' => ['required', Rule::in($myDocumentIds)],
+            // Hanya http/https, supaya tidak bisa diisi javascript: dsb. yang nanti dirender sebagai tautan.
+            'portfolio_url' => ['nullable', 'url:http,https', 'max:255'],
             'message' => ['required', 'string', 'max:3000'],
         ], ['cv_id.required' => 'Pilih CV yang akan dikirim. Unggah dulu di Profil Talent jika belum ada.'],
-            ['cv_id' => 'CV', 'message' => 'alasan melamar']);
+            ['cv_id' => 'CV', 'portfolio_url' => 'link portofolio', 'message' => 'alasan melamar']);
     }
 }

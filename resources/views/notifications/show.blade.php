@@ -1,3 +1,11 @@
+@php
+    // Waktu disimpan UTC; tampilkan dalam WIB agar label "WIB" benar. Hari ini/kemarin ditulis singkat.
+    $at = $notification->created_at?->copy()->timezone('Asia/Jakarta');
+    $when = $at
+        ? ($at->isToday() ? 'Hari ini' : ($at->isYesterday() ? 'Kemarin' : $at->translatedFormat('d M Y'))).', '.$at->format('H:i').' WIB'
+        : '';
+@endphp
+
 <x-layouts.app title="Detail Notifikasi">
     <x-back-link :href="route('notifications.index')">Kembali ke Daftar Notifikasi</x-back-link>
 
@@ -18,7 +26,7 @@
                 <span class="rounded-full bg-[#007EA3] px-3 py-1 text-xs font-medium text-white">
                     {{ $mentoringRequest ? 'Permintaan Mentoring' : (['job_referral' => 'Job Referral', 'mentoring' => 'Mentoring', 'connection' => 'Koneksi'][$notification->type] ?? 'Info') }}
                 </span>
-                <span class="text-sm text-[#6E797F]">{{ $notification->created_at?->translatedFormat('d M Y, H:i') }}</span>
+                <span class="text-sm text-[#6E797F]">{{ $when }}</span>
                 @if ($mentoringRequest?->status === 'pending')
                     <x-status-chip status="pending" />
                 @endif

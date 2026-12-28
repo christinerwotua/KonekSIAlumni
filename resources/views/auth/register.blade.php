@@ -6,7 +6,7 @@
                 <p class="mt-1 text-sm">Buat akun {{ $role === 'mahasiswa' ? 'Mahasiswa' : 'Alumni' }} Anda</p>
             </div>
 
-            @include('auth.partials.role-tabs', ['route' => 'register'])
+            @include('auth.partials.role-tabs', ['route' => 'register', 'accent' => 'primary'])
 
             <form method="POST" action="{{ route('register.store') }}" class="space-y-4">
                 @csrf
@@ -25,8 +25,8 @@
                         :options="collect(range(date('Y'), 1980))->mapWithKeys(fn ($y) => [$y => $y])->all()" required />
                 @endif
 
-                <x-input name="password" type="password" label="Password" placeholder="Minimal 8 karakter" autocomplete="new-password" required />
-                <x-input name="password_confirmation" type="password" label="Konfirmasi Password" placeholder="Ulangi password" autocomplete="new-password" required />
+                <x-input name="password" type="password" label="Password" :reveal="true" placeholder="Minimal 8 karakter" autocomplete="new-password" required />
+                <x-input name="password_confirmation" type="password" label="Konfirmasi Password" :reveal="true" placeholder="Ulangi password" autocomplete="new-password" required />
 
                 <x-button type="submit" class="w-full">Daftar</x-button>
             </form>

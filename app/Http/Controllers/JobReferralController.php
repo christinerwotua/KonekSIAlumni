@@ -7,6 +7,7 @@ use App\Models\JobReferral;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -15,8 +16,10 @@ class JobReferralController extends Controller
     /** SD Melihat Job Referral */
     public function index(Request $request): View
     {
-        $search = trim((string) $request->query('q'));
+        // ?q[]=x (bukan teks) dianggap kosong, bukan error.
+        $search = is_string($request->query('q')) ? trim($request->query('q')) : '';
         $status = $request->query('status');
+        $sort = in_array($request->query('sort'), ['oldest', 'deadline'], true) ? $request->query('sort') : 'latest';
 
         $jobs = JobReferral::query()
             ->with('alumni.alumniProfile')
@@ -30,17 +33,20 @@ class JobReferralController extends Controller
             })
             ->when(in_array($status, ['open', 'closed'], true), fn ($q) => $q->where('status', $status))
             ->when($request->boolean('mine') && $request->user()->isAlumni(), fn ($q) => $q->where('alumni_id', $request->user()->id))
-            ->latest()
+            ->when($sort === 'oldest', fn ($q) => $q->oldest('created_at')->orderBy('id'))
+            // Batas lamaran terdekat dulu; lowongan tanpa batas waktu di akhir.
+            ->when($sort === 'deadline', fn ($q) => $q->orderByRaw('application_deadline IS NULL')->orderBy('application_deadline')->orderByDesc('id'))
+            ->when($sort === 'latest', fn ($q) => $q->latest('created_at')->orderByDesc('id'))
             ->paginate(9)
             ->withQueryString();
 
-        return view('jobs.index', ['jobs' => $jobs]);
+        return view('jobs.index', ['jobs' => $jobs, 'sort' => $sort]);
     }
 
     /** SD Menambah Job Referral: buka form tambah. */
     public function create(): View
     {
-        return view('jobs.create');
+        return view('jobs.create', ['types' => JobReferral::TYPES, 'benefitOptions' => JobReferral::BENEFITS]);
     }
 
     /** SD Mengisi Detail Job Referral: validasi isian form, lalu tampilkan pratinjau. */
@@ -124,14 +130,21 @@ class JobReferralController extends Controller
             'company' => ['required', 'string', 'max:255'],
             'title' => ['required', 'string', 'max:255'],
             'location' => ['required', 'string', 'max:255'],
+            'job_type' => ['required', Rule::in(JobReferral::TYPES)],
             'description' => ['required', 'string', 'max:5000'],
+            'responsibilities' => ['nullable', 'string', 'max:5000'],
             'requirements' => ['required', 'string', 'max:5000'],
+            'benefits' => ['nullable', 'array'],
+            'benefits.*' => ['string', Rule::in(JobReferral::BENEFITS)],
             'application_deadline' => ['required', 'date', 'after_or_equal:today'],
         ], [], [
             'company' => 'nama perusahaan',
             'title' => 'posisi',
             'location' => 'lokasi kerja',
+            'job_type' => 'tipe pekerjaan',
             'description' => 'deskripsi pekerjaan',
+            'responsibilities' => 'tanggung jawab utama',
+            'benefits' => 'keuntungan',
             'requirements' => 'kualifikasi',
             'application_deadline' => 'batas waktu lamaran',
         ]);

@@ -20,14 +20,20 @@ class DirectoryConnectionsSeeder extends Seeder
         $profiles = [
             [$alumniOne, [
                 'graduation_year' => 2020,
+                'major' => 'Sistem Informasi',
                 'company' => 'PT Contoh Data Nusantara',
                 'job_title' => 'Data Analyst',
+                'location' => 'Surabaya, ID',
+                'industry' => 'Technology',
                 'bio' => 'Alumni demo yang bekerja di bidang analisis data.',
             ]],
             [$alumniTwo, [
                 'graduation_year' => 2022,
+                'major' => 'Sistem Informasi',
                 'company' => 'PT Rekacipta Digital Demo',
                 'job_title' => 'Product Designer',
+                'location' => 'Jakarta, ID',
+                'industry' => 'Finance',
                 'bio' => 'Alumni demo yang bekerja di bidang desain produk digital.',
             ]],
         ];

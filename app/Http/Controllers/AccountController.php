@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AlumniProfile;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -20,7 +21,7 @@ class AccountController extends Controller
             'alumniProfile',
             'mahasiswaProfile',
             'mentorProfile',
-            'talentProfile',
+            'talentProfile.documents',
         ]);
 
         $graduationYears = [];
@@ -33,6 +34,7 @@ class AccountController extends Controller
         return view('account.edit', [
             'user' => $user,
             'graduationYears' => $graduationYears,
+            'industries' => array_combine(AlumniProfile::INDUSTRIES, AlumniProfile::INDUSTRIES),
         ]);
     }
 
@@ -53,8 +55,13 @@ class AccountController extends Controller
                     'integer',
                     'between:' . self::MIN_GRADUATION_YEAR . ',' . $this->maxGraduationYear(),
                 ],
+                'major' => ['nullable', 'string', 'max:255'],
                 'company' => ['nullable', 'string', 'max:255'],
                 'job_title' => ['nullable', 'string', 'max:255'],
+                'location' => ['nullable', 'string', 'max:255'],
+                // Hanya http/https: nilainya dirender sebagai tautan di profil publik.
+                'linkedin_url' => ['nullable', 'url:http,https', 'max:255'],
+                'industry' => ['nullable', 'string', Rule::in(AlumniProfile::INDUSTRIES)],
                 'bio' => ['nullable', 'string', 'max:3000'],
             ];
         } else {
@@ -66,6 +73,7 @@ class AccountController extends Controller
 
         $data = $request->validate($rules, [], [
             'name' => 'nama lengkap', 'photo' => 'foto profil', 'graduation_year' => 'tahun lulus',
+            'major' => 'jurusan', 'location' => 'lokasi', 'linkedin_url' => 'link LinkedIn', 'industry' => 'industri',
             'company' => 'perusahaan', 'job_title' => 'jabatan', 'study_program' => 'program studi', 'nim' => 'NIM',
         ]);
 
@@ -82,10 +90,24 @@ class AccountController extends Controller
         if ($user->isAlumni()) {
             $user->alumniProfile()->updateOrCreate([], [
                 'graduation_year' => $data['graduation_year'] ?? null,
+                'major' => $data['major'] ?? null,
                 'company' => $data['company'] ?? null,
                 'job_title' => $data['job_title'] ?? null,
+                'location' => $data['location'] ?? null,
+                'linkedin_url' => $data['linkedin_url'] ?? null,
+                'industry' => $data['industry'] ?? null,
                 'bio' => $data['bio'] ?? null,
             ]);
+            // Kotak "Available to be a Mentor" hanya ada bagi alumni yang sudah punya profil mentor.
+            // Diubah hanya jika berbeda dari tampilan saat ini, supaya "belum ditentukan" (null) tidak
+            // otomatis menjadi "tidak tersedia" setiap kali akun disimpan.
+            if ($user->mentorProfile && $request->boolean('mentorship_present')) {
+                $available = $request->boolean('mentor_available');
+
+                if ($available !== (bool) $user->mentorProfile->is_available) {
+                    $user->mentorProfile->update(['is_available' => $available]);
+                }
+            }
         } else {
             $user->mahasiswaProfile()->updateOrCreate([], [
                 'nim' => $data['nim'],

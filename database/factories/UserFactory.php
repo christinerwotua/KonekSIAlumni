@@ -51,8 +51,11 @@ class UserFactory extends Factory
         return $this->state(['role' => 'alumni'])->afterCreating(function ($user) {
             $user->alumniProfile()->create([
                 'graduation_year' => 2020,
+                'major' => 'Sistem Informasi',
                 'company' => 'PT Contoh',
                 'job_title' => 'Data Analyst',
+                'location' => 'Surabaya, ID',
+                'industry' => 'Technology',
             ]);
         });
     }
