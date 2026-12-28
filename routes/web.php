@@ -73,7 +73,7 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:mahasiswa')->group(function () {
         Route::get('/job-referral/{job}/apply', [LamaranController::class, 'create'])->name('applications.create');
         Route::post('/job-referral/{job}/apply/ringkasan', [LamaranController::class, 'review'])->name('applications.review');
-        Route::post('/job-referral/{job}/apply', [LamaranController::class, 'store'])->name('applications.store');
+        Route::post('/job-referral/{job}/apply', [LamaranController::class, 'apply'])->name('applications.store');
     });
     Route::get('/job-referral/{job}', [JobReferralController::class, 'show'])->name('jobs.show');
     Route::get('/pemberi-referral/{user}', [JobReferralController::class, 'ambilDataAlumni'])->name('jobs.pemberi');

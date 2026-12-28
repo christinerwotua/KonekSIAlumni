@@ -11,9 +11,13 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
+// Muhammad Hanif Syahnandra 5026241176
+// UC 5.11 - Melihat Job Referral, UC 5.12 - Melihat Detail Job Referral,
+// UC 5.14 - Menambah Job Referral & UC 5.15 - Mengisi Detail Job Referral
 class JobReferralController extends Controller
 {
-    /** SD Melihat Job Referral */
+    // UC 5.11
+    //1.1. index() - Menerima request dari Route saat pengguna memilih menu Job Referral
     public function index(Request $request): View
     {
         // ?q[]=x (bukan teks) dianggap kosong, bukan error.
@@ -21,6 +25,8 @@ class JobReferralController extends Controller
         $status = $request->query('status');
         $sort = in_array($request->query('sort'), ['oldest', 'deadline'], true) ? $request->query('sort') : 'latest';
 
+        //1.1.1.1. Memuat Daftar (pencarian, filter status, dan urutan dari query string)
+        //1.1.1.1.1. Membuka Daftar Referral & //1.1.1.1.2. Membuka Daftar Lowongan (satu query model JobReferral, karena data Lowongan Kerja tersimpan di tabel job_referrals)
         $jobs = JobReferral::query()
             ->with('alumni.alumniProfile')
             ->withCount('applications')
@@ -40,16 +46,22 @@ class JobReferralController extends Controller
             ->paginate(9)
             ->withQueryString();
 
+        //1.1.1. Membuka Halaman & //1.1.1.1.3. Menampilkan Hasil (mengirim $jobs dan $sort ke view jobs.index)
+        //1.1.1.1.3.1. Menampilkan Daftar Job Referral kepada pengguna
         return view('jobs.index', ['jobs' => $jobs, 'sort' => $sort]);
     }
 
-    /** SD Menambah Job Referral: buka form tambah. */
+    // UC 5.14 & UC 5.15
+    //UC 5.14 | 1.1. create() - Menerima request dari Route saat alumni memilih Tambah Job Referral (role diverifikasi middleware role:alumni)
     public function create(): View
     {
+        //UC 5.14 | 1.1.1. Membuka Form Tambah Job Referral
+        //UC 5.15 | 1.1. Mengisi Posisi dan Perusahaan & //1.1.1. Membuka Form Persyaratan (kedua form berada dalam satu halaman view jobs.create)
         return view('jobs.create', ['types' => JobReferral::TYPES, 'benefitOptions' => JobReferral::BENEFITS]);
     }
 
-    /** SD Mengisi Detail Job Referral: validasi isian form, lalu tampilkan pratinjau. */
+    // UC 5.15
+    //2.1. preview() - Menerima isian syarat dan deskripsi dari Form Persyaratan Lowongan
     public function preview(Request $request): View|RedirectResponse
     {
         // Tombol "Kembali Edit" di halaman pratinjau: kembali ke form dengan isian lama.
@@ -57,14 +69,21 @@ class JobReferralController extends Controller
             return redirect()->route('jobs.create')->withInput($request->except(['_token', 'edit']));
         }
 
+        //3.1. Memvalidasi Detail Lowongan & //3.1.1. Memvalidasi Detail Data Lowongan (dijalankan sebelum pratinjau tampil, lewat validateJob())
         $data = $this->validateJob($request);
 
+        //3.1.2. Menyiapkan Referral (objek JobReferral di memori, belum disimpan ke database)
+        //3.1.3. Menyimpan Detail Lowongan (dibawa sebagai isian tersembunyi di pratinjau; penyimpanan ke database dilakukan store() pada UC 5.14)
+        //2.1.1. Menampilkan Pratinjau, //3.1.4. Menampilkan Hasil & //3.1.4.1. Menampilkan Detail Siap Disimpan (view jobs.preview)
         return view('jobs.preview', ['job' => new JobReferral($data), 'data' => $data]);
     }
 
-    /** SD Menambah Job Referral: simpan lowongan setelah dipratinjau. */
+    // UC 5.14
+    //2.1. store() - Menerima request dari Route untuk menyimpan Job Referral setelah dipratinjau
     public function store(Request $request): RedirectResponse
     {
+        //2.1.1. Memeriksa Pembuat (role diverifikasi middleware role:alumni, data alumni via $request->user())
+        //2.1.2. Memvalidasi Data Lowongan
         try {
             $data = $this->validateJob($request);
         } catch (ValidationException $e) {
@@ -72,18 +91,25 @@ class JobReferralController extends Controller
             throw $e->redirectTo(route('jobs.create'));
         }
 
+        //2.1.3. Menyimpan Data Lowongan & //2.1.4. Menyimpan Referral (satu baris JobReferral lewat relasi User::jobReferrals(), alumni_id terisi otomatis)
         $job = $request->user()->jobReferrals()->create($data + ['status' => 'open']);
 
+        //2.1.5. Menampilkan Hasil & //2.1.5.1. Menampilkan Konfirmasi Job Referral (redirect ke detail lowongan dengan flash status)
         return redirect()->route('jobs.show', $job)->with('status', 'Lowongan berhasil dipublikasikan.');
     }
 
-    /** SD Melihat Detail Job Referral */
+    // UC 5.12
+    //1.1. show() - Menerima request dari Route saat pengguna memilih salah satu Job Referral
     public function show(Request $request, JobReferral $job): View
     {
+        //1.1.1.1. Memuat Detail
+        //1.1.1.1.1. Membaca Referral & //1.1.1.1.2. Membaca Detail Lowongan (Route Model Binding JobReferral $job, lalu memuat profil alumni pemberi referral)
         $job->load('alumni.alumniProfile');
         $user = $request->user();
         $isOwner = $job->alumni_id == $user->id;
 
+        //1.1.1. Membuka Detail & //1.1.1.1.3. Menampilkan Detail (mengirim data lowongan ke view jobs.show; daftar pelamar hanya untuk alumni pemilik)
+        //1.1.1.1.3.1. Menampilkan Detail Job Referral kepada pengguna
         return view('jobs.show', [
             'job' => $job,
             'isOwner' => $isOwner,
@@ -135,6 +161,8 @@ class JobReferralController extends Controller
         return back()->with('status', $job->status === 'open' ? 'Lowongan dibuka kembali.' : 'Lowongan ditutup.');
     }
 
+    // UC 5.14 & UC 5.15
+    //UC 5.14 | 2.1.2. Validasi Data Lowongan & //UC 5.15 | 3.1.1. Validasi Detail Data Lowongan
     /** Validasi detail lowongan, dipakai preview() dan store(). */
     private function validateJob(Request $request): array
     {
