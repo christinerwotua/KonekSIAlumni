@@ -95,17 +95,29 @@ class JobReferralController extends Controller
                 : null,
         ]);
     }
-    /** SD Melihat Profil Pemberi Job Referral: data alumni pemberi referral. */
+
+    // Christine Rotua Deborah Hutabarat
+    // UC 5.24 - Melihat Profil Pemberi Job Referral
+    // SD 5.24.2
+
+    // 3.1. ambilDataAlumni(idAlumni) - Menerima request
+    // untuk melihat profil alumni pemberi Job Referral
     public function ambilDataAlumni(Request $request, User $user): View
     {
         abort_unless($user->isAlumni(), 404);
 
-        $user->load(['alumniProfile', 'mentorProfile', 'jobReferrals' => fn ($q) => $q->latest()->take(5)]);
+        // 3.1.1. ambilDataAlumni() - Meminta data profil
+        // alumni melalui model User
+        $user = $user->ambilDataAlumni();
 
+        // 3.1.2. detailProfilAlumni - Menerima data profil alumni
+
+        // Mengambil status koneksi mahasiswa dengan alumni
         $connection = $request->user()->isMahasiswa()
             ? Connection::where('mahasiswa_id', $request->user()->id)->where('alumni_id', $user->id)->first()
             : null;
 
+        // Menampilkan halaman detail profil alumni
         return view('alumni.show', [
             'alumnus' => $user,
             'connection' => $connection,
@@ -144,7 +156,6 @@ class JobReferralController extends Controller
             'job_type' => 'tipe pekerjaan',
             'description' => 'deskripsi pekerjaan',
             'responsibilities' => 'tanggung jawab utama',
-            'benefits' => 'keuntungan',
             'requirements' => 'kualifikasi',
             'application_deadline' => 'batas waktu lamaran',
         ]);

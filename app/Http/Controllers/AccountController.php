@@ -71,6 +71,8 @@ class AccountController extends Controller
             ];
         }
 
+        // UC 5.23 | SD 5.23.2
+        // 4.1. Validasi data perubahan akun
         $data = $request->validate($rules, [], [
             'name' => 'nama lengkap', 'photo' => 'foto profil', 'graduation_year' => 'tahun lulus',
             'major' => 'jurusan', 'location' => 'lokasi', 'linkedin_url' => 'link LinkedIn', 'industry' => 'industri',
@@ -85,19 +87,16 @@ class AccountController extends Controller
             $user->profile_photo = $request->file('photo')->store('profile-photos', 'local');
         }
 
-        $user->fill(['name' => $data['name'], 'email' => $data['email']])->save();
-
         if ($user->isAlumni()) {
-            $user->alumniProfile()->updateOrCreate([], [
-                'graduation_year' => $data['graduation_year'] ?? null,
-                'major' => $data['major'] ?? null,
-                'company' => $data['company'] ?? null,
-                'job_title' => $data['job_title'] ?? null,
-                'location' => $data['location'] ?? null,
-                'linkedin_url' => $data['linkedin_url'] ?? null,
-                'industry' => $data['industry'] ?? null,
-                'bio' => $data['bio'] ?? null,
-            ]);
+            // ---------- Account Setting Alumni ----------
+            // Christine Rotua Deborah Hutabarat
+            // UC 5.23 - Account Setting Alumni
+            // SD 5.23.2
+
+            // 4.1.1. updateDataAkun() - Memanggil model User
+            // untuk menyimpan perubahan data akun alumni
+            $user->updateDataAkun($data);
+
             // Kotak "Available to be a Mentor" hanya ada bagi alumni yang sudah punya profil mentor.
             // Diubah hanya jika berbeda dari tampilan saat ini, supaya "belum ditentukan" (null) tidak
             // otomatis menjadi "tidak tersedia" setiap kali akun disimpan.
@@ -105,16 +104,26 @@ class AccountController extends Controller
                 $available = $request->boolean('mentor_available');
 
                 if ($available !== (bool) $user->mentorProfile->is_available) {
-                    $user->mentorProfile->update(['is_available' => $available]);
+                    $user->mentorProfile->update([
+                        'is_available' => $available,
+                    ]);
                 }
             }
         } else {
+            // ---------- Account Setting Mahasiswa ----------
+
+            $user->fill([
+                'name' => $data['name'],
+                'email' => $data['email'],
+            ])->save();
+
             $user->mahasiswaProfile()->updateOrCreate([], [
                 'nim' => $data['nim'],
                 'study_program' => $data['study_program'],
             ]);
         }
 
+        // Menampilkan konfirmasi perubahan data berhasil disimpan
         return back()->with('status', 'Perubahan akun disimpan.');
     }
 
@@ -130,12 +139,23 @@ class AccountController extends Controller
         return back()->with('status', 'Password berhasil diganti.');
     }
 
+    // Christine Rotua Deborah Hutabarat
+    // UC 5.25 - Logout
+    // SD 5.25.2
+
+    // 2.1. logout() - Menerima permintaan logout
     public function logout(Request $request): RedirectResponse
     {
         Auth::logout();
+
+        // 2.1.1. invalidateSession - Menghapus sesi login
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
+        // 2.1.2. Sesi dihapus
+        // 2.2. Logout berhasil
+
+        // 2.3. Menampilkan landing page
         return redirect()->route('landing');
     }
 
