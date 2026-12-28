@@ -11,9 +11,11 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
+// Muhammad Hanif Syahnandra 5026241176
+// UC 5.13 - Apply Job Referral
 class LamaranController extends Controller
 {
-    /** SD Apply Job Referral: buka form apply. */
+    //1.1. create() - Menerima request dari Route saat mahasiswa memilih Apply
     public function create(Request $request, JobReferral $job): View|RedirectResponse
     {
         if ($redirect = $this->guard($request, $job)) {
@@ -22,10 +24,11 @@ class LamaranController extends Controller
 
         $documents = $request->user()->talentProfile?->documents()->latest()->get() ?? collect();
 
+        //1.1.1. Membuka Form Apply (mengirim $job dan daftar dokumen mahasiswa ke view jobs.apply)
         return view('jobs.apply', ['job' => $job, 'documents' => $documents]);
     }
 
-    /** SD Apply Job Referral: validasi isian, lalu tampilkan ringkasan pengajuan. */
+    //2.1. review() - Menerima isian form apply dan dokumen yang dipilih mahasiswa
     public function review(Request $request, JobReferral $job): View|RedirectResponse
     {
         if ($redirect = $this->guard($request, $job)) {
@@ -40,16 +43,19 @@ class LamaranController extends Controller
         $data = $this->validateApplication($request);
         $cv = $request->user()->talentProfile->documents()->findOrFail($data['cv_id']);
 
+        //2.1.1. Menampilkan Ringkasan (view jobs.apply-review, belum menyimpan lamaran)
         return view('jobs.apply-review', ['job' => $job, 'data' => $data, 'cv' => $cv]);
     }
 
-    /** SD Apply Job Referral: kirim lamaran setelah ringkasan dikonfirmasi. */
-    public function store(Request $request, JobReferral $job): RedirectResponse
+    //Dipicu oleh 3. Klik Kirim: apply() - Menerima request dari Route untuk memproses dan menyimpan lamaran (aktivitas 2.1.2 - 2.1.8.1)
+    public function apply(Request $request, JobReferral $job): RedirectResponse
     {
+        //2.1.2. Memeriksa Referral & //2.1.5. Melihat Lamaran (lowongan masih buka dan belum pernah dilamar, lewat guard())
         if ($redirect = $this->guard($request, $job)) {
             return $redirect;
         }
 
+        //2.1.3. Mengambil CV & //2.1.4. Mengambil Portofolio (cv_id harus milik mahasiswa yang login, portofolio berupa tautan opsional)
         try {
             $data = $this->validateApplication($request);
         } catch (ValidationException $e) {
@@ -57,6 +63,7 @@ class LamaranController extends Controller
             throw $e->redirectTo(route('applications.create', $job));
         }
 
+        //2.1.6. Menyusun Lamaran & //2.1.7. Menyimpan Lamaran (model JobApplication lewat relasi JobReferral::applications(), status awal pending)
         $job->applications()->create($data + [
             'mahasiswa_id' => $request->user()->id,
             'status' => 'pending',
@@ -65,6 +72,7 @@ class LamaranController extends Controller
         UserNotification::send($job->alumni, 'job_referral', 'Ada pelamar baru',
             "{$request->user()->name} melamar lowongan {$job->title}.", route('jobs.show', $job));
 
+        //2.1.8. Menampilkan Status & //2.1.8.1. Menampilkan Status Pengajuan (redirect ke detail lowongan dengan flash status)
         return redirect()->route('jobs.show', $job)->with('status', 'Lamaran terkirim. Pantau statusnya di halaman ini.');
     }
 
@@ -86,6 +94,7 @@ class LamaranController extends Controller
         return back()->with('status', 'Status lamaran diperbarui.');
     }
 
+    //2.1.2. Memeriksa Referral & //2.1.5. Melihat Lamaran
     /** Lowongan harus masih buka dan belum pernah dilamar oleh mahasiswa ini. */
     private function guard(Request $request, JobReferral $job): ?RedirectResponse
     {
@@ -100,7 +109,8 @@ class LamaranController extends Controller
         return null;
     }
 
-    /** Validasi isian lamaran, dipakai review() dan store(). */
+    //2.1.3. Mengambil CV & //2.1.4. Mengambil Portofolio
+    /** Validasi isian lamaran, dipakai review() dan apply(). */
     private function validateApplication(Request $request): array
     {
         $myDocumentIds = $request->user()->talentProfile?->documents()->pluck('id')->all() ?? [];
