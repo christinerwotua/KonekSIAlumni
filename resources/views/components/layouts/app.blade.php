@@ -24,6 +24,7 @@
 </head>
 <body class="min-h-screen bg-page font-sans text-muted antialiased">
 
+    {{-- UC 5.9 (Mahasiswa) & UC 5.10 (Alumni) | 1. Mengakses Navbar --}}
     <header class="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur">
         <nav class="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-4 px-4 lg:px-12">
             <a href="{{ route('dashboard') }}" class="text-2xl font-bold text-primary-dark">KonekSI</a>
@@ -41,6 +42,7 @@
             </div>
 
             <div class="flex items-center gap-1">
+                {{-- UC 5.9 (Mahasiswa) & UC 5.10 (Alumni) | 1.1. Menampilkan Menu Notifikasi | 2. Klik Ikon Notifikasi | 2.1. Membuka Halaman Notifikasi --}}
                 <a href="{{ route('notifications.index') }}" class="relative rounded-full p-2 text-muted hover:bg-surface-2" aria-label="Notifikasi">
                     <x-icon name="bell" />
                     @if ($unread)

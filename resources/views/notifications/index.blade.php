@@ -16,6 +16,7 @@
         @endif
     </div>
 
+    {{-- UC 5.9 (Mahasiswa) & UC 5.10 (Alumni) | 3. Menampilkan Daftar Notifikasi --}}
     @if ($notifications->isEmpty())
         <x-empty-state icon="bell" title="Belum ada notifikasi" message="Notifikasi tentang koneksi, lamaran, dan mentoring akan muncul di sini." />
     @else
