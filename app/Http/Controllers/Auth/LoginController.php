@@ -23,33 +23,52 @@ class LoginController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        // Christine Rotua Deborah Hutabarat
-        // UC 5.22 - Login Alumni
-        // SD 5.22.2
+        // ==========================================
+        // LOGIN MAHASISWA DAN ALUMNI
+        // Task 2 - Login Mahasiswa
+        // Task 22 - Login Alumni
+        // ==========================================
 
-        // 4.1. Validasi email dan password
+        // 1. Validasi form login
         $data = $request->validate([
-            'role' => ['required', Rule::in([
-                User::ROLE_MAHASISWA,
-                User::ROLE_ALUMNI,
-            ])],
-            'email' => ['required', 'email'],
-            'password' => ['required', 'string'],
+            'role' => [
+                'required',
+                Rule::in([
+                    User::ROLE_MAHASISWA,
+                    User::ROLE_ALUMNI,
+                ]),
+            ],
+            'email' => [
+                'required',
+                'email',
+            ],
+            'password' => [
+                'required',
+                'string',
+            ],
         ]);
 
-        $email = $data['email'];
+        // 2. Mencari akun berdasarkan email
+        // Menggunakan method findByEmail() pada model User
+        $account = User::findByEmail($data['email']);
 
-        if ($data['role'] === User::ROLE_ALUMNI) {
-            // 4.1.1. findByEmail() - Mencari akun melalui model User
-            $account = User::findByEmail($email);
-
-            $email = $account?->email ?? $email;
+        // 3. Memastikan akun ditemukan dan role sesuai
+        if (
+            ! $account ||
+            $account->role !== $data['role']
+        ) {
+            return back()
+                ->withErrors([
+                    'email' => 'Email atau password salah, atau akun tidak sesuai dengan jenis login yang dipilih.',
+                ])
+                ->onlyInput('email', 'role');
         }
 
-        // Verifikasi email dan password menggunakan autentikasi Laravel
+        // 4. Memverifikasi email dan password
         if (! Auth::attempt([
-            'email' => $email,
+            'email' => $data['email'],
             'password' => $data['password'],
+            'role' => $data['role'],
         ], $request->boolean('remember'))) {
             return back()
                 ->withErrors([
@@ -58,23 +77,15 @@ class LoginController extends Controller
                 ->onlyInput('email', 'role');
         }
 
-        // Memastikan role akun sesuai dengan portal login yang dipilih
-        if ($request->user()->role !== $data['role']) {
-            $actual = $request->user()->role;
-
-            Auth::logout();
-
-            return back()
-                ->withErrors([
-                    'email' => "Akun ini terdaftar sebagai {$actual}. Pilih tab " . ucfirst($actual) . '.',
-                ])
-                ->onlyInput('email', 'role');
-        }
-
-        // 4.2. Login berhasil
+        // 5. Login berhasil
+        // Regenerasi session untuk keamanan
         $request->session()->regenerate();
 
-        // 4.3. Tampilkan halaman beranda
-        return redirect()->intended(route('dashboard'));
+        // 6. Menampilkan halaman beranda
+        return redirect()->route('dashboard')
+            ->with(
+                'status',
+                'Login berhasil. Selamat datang kembali di KonekSI!'
+            );
     }
 }
