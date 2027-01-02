@@ -1,3 +1,4 @@
+{{-- Job Referral versi mahasiswa. Versi alumni ada di jobs/index-alumni. --}}
 @php
     // Nilai query yang bukan teks (mis. ?status[]=x) dianggap kosong.
     $status = is_string(request('status')) ? request('status') : null;
@@ -18,8 +19,6 @@
 
         {{-- Pencarian, Filter (status), dan Sort dalam satu form GET --}}
         <form method="GET" action="{{ route('jobs.index') }}" class="flex flex-wrap items-center gap-3">
-            @if (request('mine'))<input type="hidden" name="mine" value="1">@endif
-
             <div class="relative w-full sm:w-64">
                 <x-icon name="search" class="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-gray-500" />
                 <input type="search" name="q" value="{{ $search }}" placeholder="Search jobs..." aria-label="Cari lowongan"
@@ -51,17 +50,8 @@
             </details>
 
             <noscript><x-button type="submit" variant="dark" class="py-2.5! text-sm">Cari</x-button></noscript>
-
-            @if (auth()->user()->isAlumni())
-                <x-button :href="route('jobs.index', ['mine' => 1])" variant="ghost" class="py-2.5! text-sm">Lowongan Saya</x-button>
-                <x-button :href="route('jobs.create')" variant="dark" class="py-2.5! text-sm"><x-icon name="plus" class="size-4" /> Post Referral</x-button>
-            @endif
         </form>
     </div>
-
-    @if (request('mine'))
-        <p class="mt-4 text-sm">Menampilkan lowongan yang Anda posting. <a href="{{ route('jobs.index') }}" class="font-semibold text-primary-dark hover:underline">Lihat semua</a></p>
-    @endif
 
     @if ($jobs->isEmpty())
         <x-empty-state class="mt-8" icon="briefcase" title="Lowongan tidak ditemukan" message="Coba kata kunci lain atau cek lagi nanti." />
@@ -91,7 +81,6 @@
                     <div class="mt-auto flex items-center justify-between border-t border-line pt-4">
                         <span class="text-xs font-medium">
                             Posted {{ $job->created_at?->diffForHumans() }}
-                            @if (auth()->id() == $job->alumni_id) &bull; {{ $job->applications_count }} pelamar @endif
                         </span>
                         <a href="{{ route('jobs.show', $job) }}" @class(['text-sm font-semibold hover:underline', 'text-primary-dark' => $job->isOpen(), 'text-muted' => ! $job->isOpen()])>Lihat Detail</a>
                     </div>
