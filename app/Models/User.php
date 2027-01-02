@@ -17,9 +17,18 @@ class User extends Authenticatable
     public const ROLE_MAHASISWA = 'mahasiswa';
     public const ROLE_ALUMNI = 'alumni';
 
-    protected $fillable = ['name', 'email', 'password', 'role', 'profile_photo'];
+    protected $fillable = [
+        'name',
+        'email',
+        'password',
+        'role',
+        'profile_photo',
+    ];
 
-    protected $hidden = ['password', 'remember_token'];
+    protected $hidden = [
+        'password',
+        'remember_token',
+    ];
 
     protected function casts(): array
     {
@@ -126,11 +135,37 @@ class User extends Authenticatable
         ]);
     }
 
+    // ---------- Account Setting Mahasiswa ----------
+
+    // Muhammad Ziyaad Syafiq
+    // UC 5.3 - Mengelola Account Settings Mahasiswa
+    // SD 5.3.2
+
+    // Memperbarui data akun dan profil mahasiswa
+    public function updateDataMahasiswa(array $data): void
+    {
+        DB::transaction(function () use ($data) {
+
+            // Memperbarui data akun mahasiswa
+            $this->fill([
+                'name' => $data['name'],
+                'email' => $data['email'],
+            ])->save();
+
+            // Memperbarui data profil mahasiswa
+            $this->mahasiswaProfile()->updateOrCreate([], [
+                'nim' => $data['nim'],
+                'study_program' => $data['study_program'],
+            ]);
+        });
+    }
+
     // ---------- Job Referral ----------
 
     // Christine Rotua Deborah Hutabarat
     // UC 5.24 - Melihat Profil Pemberi Job Referral
     // SD 5.24.2
+
     // 3.1.1. ambilDataAlumni() - Mengambil data profil alumni
     // 3.1.2. detailProfilAlumni - Mengembalikan data kepada controller
     public function ambilDataAlumni(): self
@@ -170,6 +205,7 @@ class User extends Authenticatable
     }
 
     // ---------- Notifikasi ----------
+
     // Sengaja tidak memakai trait Notifiable bawaan Laravel,
     // karena tabel "notifications" milik tim punya struktur sendiri.
 
@@ -194,14 +230,24 @@ class User extends Authenticatable
         if ($this->isAlumni()) {
             $p = $this->alumniProfile;
 
-            return $p ? trim(collect([$p->job_title, $p->company])->filter()->implode(' at '), ' ') ?: null : null;
+            return $p
+                ? trim(
+                    collect([$p->job_title, $p->company])
+                        ->filter()
+                        ->implode(' at '),
+                    ' '
+                ) ?: null
+                : null;
         }
 
-        return $this->talentProfile?->headline ?? $this->mahasiswaProfile?->study_program;
+        return $this->talentProfile?->headline
+            ?? $this->mahasiswaProfile?->study_program;
     }
 
     public function photoUrl(): ?string
     {
-        return $this->profile_photo ? route('photos.show', $this) : null;
+        return $this->profile_photo
+            ? route('photos.show', $this)
+            : null;
     }
 }

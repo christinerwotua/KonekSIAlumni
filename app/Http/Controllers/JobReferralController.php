@@ -25,29 +25,41 @@ class JobReferralController extends Controller
         $status = $request->query('status');
         $sort = in_array($request->query('sort'), ['oldest', 'deadline'], true) ? $request->query('sort') : 'latest';
 
+        // Filter lokasi, pencarian nama pemberi referral, dan "Load More" hanya ada di tampilan alumni.
+        $isAlumni = $request->user()->isAlumni();
+        $locations = $isAlumni ? JobReferral::query()->distinct()->orderBy('location')->pluck('location')->all() : [];
+        $location = in_array($request->query('location'), $locations, true) ? $request->query('location') : '';
+        $perPage = $isAlumni && is_string($request->query('show')) ? min(max((int) $request->query('show'), 9), 1000) : 9;
+
         //1.1.1.1. Memuat Daftar (pencarian, filter status, dan urutan dari query string)
         //1.1.1.1.1. Membuka Daftar Referral & //1.1.1.1.2. Membuka Daftar Lowongan (satu query model JobReferral, karena data Lowongan Kerja tersimpan di tabel job_referrals)
         $jobs = JobReferral::query()
             ->with('alumni.alumniProfile')
             ->withCount('applications')
-            ->when($search !== '', function ($query) use ($search) {
-                $query->where(function ($q) use ($search) {
+            ->when($search !== '', function ($query) use ($search, $isAlumni) {
+                $query->where(function ($q) use ($search, $isAlumni) {
                     $q->where('title', 'like', "%{$search}%")
                         ->orWhere('company', 'like', "%{$search}%")
-                        ->orWhere('location', 'like', "%{$search}%");
+                        ->orWhere('location', 'like', "%{$search}%")
+                        ->when($isAlumni, fn ($q) => $q->orWhereHas('alumni', fn ($a) => $a->where('name', 'like', "%{$search}%")));
                 });
             })
             ->when(in_array($status, ['open', 'closed'], true), fn ($q) => $q->where('status', $status))
-            ->when($request->boolean('mine') && $request->user()->isAlumni(), fn ($q) => $q->where('alumni_id', $request->user()->id))
+            ->when($location !== '', fn ($q) => $q->where('location', $location))
+            ->when($request->boolean('mine') && $isAlumni, fn ($q) => $q->where('alumni_id', $request->user()->id))
             ->when($sort === 'oldest', fn ($q) => $q->oldest('created_at')->orderBy('id'))
             // Batas lamaran terdekat dulu; lowongan tanpa batas waktu di akhir.
             ->when($sort === 'deadline', fn ($q) => $q->orderByRaw('application_deadline IS NULL')->orderBy('application_deadline')->orderByDesc('id'))
             ->when($sort === 'latest', fn ($q) => $q->latest('created_at')->orderByDesc('id'))
-            ->paginate(9)
+            ->paginate($perPage)
             ->withQueryString();
 
-        //1.1.1. Membuka Halaman & //1.1.1.1.3. Menampilkan Hasil (mengirim $jobs dan $sort ke view jobs.index)
+        //1.1.1. Membuka Halaman & //1.1.1.1.3. Menampilkan Hasil (mengirim $jobs dan $sort ke view jobs.index, atau jobs.index-alumni untuk alumni)
         //1.1.1.1.3.1. Menampilkan Daftar Job Referral kepada pengguna
+        if ($isAlumni) {
+            return view('jobs.index-alumni', ['jobs' => $jobs, 'sort' => $sort, 'locations' => $locations, 'location' => $location]);
+        }
+
         return view('jobs.index', ['jobs' => $jobs, 'sort' => $sort]);
     }
 

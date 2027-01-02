@@ -97,12 +97,14 @@ Route::middleware('auth')->group(function () {
     Route::get('/mentoring/pengajuan/{mentoringRequest}', [MentoringRequestController::class, 'show'])->name('mentoring.show');
 
     // Notifikasi
-    // /notifikasi tetap ada (dipakai ikon lonceng navbar) dan mengarahkan sesuai role
+    // UC 5.9 & UC 5.10 | 2.1. Membuka Halaman Notifikasi (route /notifikasi dipakai ikon lonceng navbar dan mengarahkan mahasiswa ke notifications.mahasiswa, alumni ke notifications.alumni)
     Route::get('/notifikasi', fn () => redirect()->route(
         auth()->user()->isAlumni() ? 'notifications.alumni' : 'notifications.mahasiswa'
     ))->name('notifications.index');
     // Route statis harus didefinisikan sebelum /notifikasi/{notification}
+    // UC 5.9 | 2.1.1. Meminta Daftar Notifikasi -> 2.1.1.1. getStudentNotifications() (verifikasi role:mahasiswa)
     Route::get('/notifikasi/mahasiswa', [NotifikasiController::class, 'getStudentNotifications'])->middleware('role:mahasiswa')->name('notifications.mahasiswa');
+    // UC 5.10 | 2.1.1. Meminta Daftar Notifikasi -> 2.1.1.1. getAlumniNotifications() (verifikasi role:alumni)
     Route::get('/notifikasi/alumni', [NotifikasiController::class, 'getAlumniNotifications'])->middleware('role:alumni')->name('notifications.alumni');
     Route::post('/notifikasi/baca-semua', [NotifikasiController::class, 'readAll'])->name('notifications.read-all');
     Route::get('/notifikasi/{notification}', [NotifikasiController::class, 'show'])->name('notifications.show');

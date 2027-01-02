@@ -13,25 +13,29 @@ use Illuminate\View\View;
 // UC 5.9 - Melihat Notifikasi Mahasiswa & UC 5.10 - Melihat Notifikasi Alumni
 class NotifikasiController extends Controller
 {
-    // UC 5.9
-    //2.1.1.1. getStudentNotifications() - Menerima request dari Route untuk mengambil daftar notifikasi mahasiswa
+    // UC 5.9 - Melihat Notifikasi Mahasiswa
+    // 2.1.1.1. getStudentNotifications() - Meminta dan mengambil daftar notifikasi mahasiswa
     public function getStudentNotifications(Request $request): View
     {
-        //2.1.1.1.1. Memeriksa Akun Mahasiswa & //2.1.1.1.1.1. Mengembalikan Data Mahasiswa (role diverifikasi middleware role:mahasiswa, data via $request->user())
-        //2.1.1.1.1.1.1. Mengambil Daftar Notifikasi Mahasiswa & //2.1.1.1.1.1.1.1. Mengembalikan Daftar Notifikasi Mahasiswa (relasi User::inbox() terfilter user_id login, paginate 10)
-        //2.1.1.1.1.1.1.1.1. Menyajikan Daftar Notifikasi (view notifications.index)
+        // 2.1.1.1.1. Memeriksa Akun Mahasiswa (diverifikasi melalui middleware auth dan role:mahasiswa)
+        // 2.1.1.1.1.1. Mengembalikan Data Mahasiswa ($request->user() mengembalikan instance User mahasiswa yang sedang login)
+        // 2.1.1.1.1.1.1. Mengambil Daftar Notifikasi Mahasiswa (relasi User::inbox() ke model UserNotification terfilter user_id login)
+        // 2.1.1.1.1.1.1.1. Mengembalikan Daftar Notifikasi Mahasiswa (paginate 10 notifikasi terbaru)
+        // 2.1.1.1.1.1.1.1.1. Menyajikan Daftar Notifikasi (mengirim $notifications ke view notifications.index)
         return view('notifications.index', [
             'notifications' => $request->user()->inbox()->paginate(10),
         ]);
     }
 
-    // UC 5.10
-    //2.1.1.1. getAlumniNotifications() - Menerima request dari Route untuk mengambil daftar notifikasi alumni
+    // UC 5.10 - Melihat Notifikasi Alumni
+    // 2.1.1.1. getAlumniNotifications() - Meminta dan mengambil daftar notifikasi alumni
     public function getAlumniNotifications(Request $request): View
     {
-        //2.1.1.1.1. Memeriksa Akun Alumni & //2.1.1.1.1.1. Mengembalikan Data Alumni (role diverifikasi middleware role:alumni, data via $request->user())
-        //2.1.1.1.1.1.1. Mengambil Daftar Notifikasi Alumni & //2.1.1.1.1.1.1.1. Mengembalikan Daftar Notifikasi Alumni (relasi User::inbox() terfilter user_id login, paginate 10)
-        //2.1.1.1.1.1.1.1.1. Menyajikan Daftar Notifikasi (view notifications.index)
+        // 2.1.1.1.1. Memeriksa Akun Alumni (diverifikasi melalui middleware auth dan role:alumni)
+        // 2.1.1.1.1.1. Mengembalikan Data Alumni ($request->user() mengembalikan instance User alumni yang sedang login)
+        // 2.1.1.1.1.1.1. Mengambil Daftar Notifikasi Alumni (relasi User::inbox() ke model UserNotification terfilter user_id alumni login)
+        // 2.1.1.1.1.1.1.1. Mengembalikan Daftar Notifikasi Alumni (paginate 10 notifikasi terbaru)
+        // 2.1.1.1.1.1.1.1.1. Menyajikan Daftar Notifikasi (mengirim $notifications ke view notifications.index)
         return view('notifications.index', [
             'notifications' => $request->user()->inbox()->paginate(10),
         ]);
